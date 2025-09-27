@@ -1,1 +1,5 @@
-/config
+# Ignore everything in config
+/config/*
+
+# But do not ignore sample_config.json
+!config/sample_config.json

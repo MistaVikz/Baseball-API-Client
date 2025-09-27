@@ -1,0 +1,7 @@
+{
+    "API_KEY": "YOUR_API_KEY_HERE",
+    "ENDPOINTS": {
+        "Awards": "https://api.sportradar.com/mlb/trial/v8/en/league/awards/list.json",
+        "Boxscore": "https://api.sportradar.com/mlb/trial/v8/en/games/"
+    }
+}

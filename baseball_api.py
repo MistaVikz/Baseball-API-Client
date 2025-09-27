@@ -2,6 +2,7 @@ from utils.io import load_config
 from utils.endpoints import get_boxscores_for_date, get_awards
 
 def main():
+    # Load configuration
     config = load_config()
     
     # Get boxscores for a date

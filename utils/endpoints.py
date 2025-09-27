@@ -2,6 +2,19 @@ import requests
 import pandas as pd
 
 def get_sportsradar_data(full_url, api_key):
+    """
+    Send a GET request to the given Sportradar API endpoint and return the JSON response.
+
+    Args:
+        full_url (str): The complete URL for the API endpoint.
+        api_key (str): Your Sportradar API key.
+
+    Returns:
+        dict: The JSON response from the API.
+
+    Raises:
+        requests.exceptions.HTTPError: If the HTTP request returned an unsuccessful status code.
+    """
     headers = {
         "accept": "application/json",
         "x-api-key": api_key
@@ -10,9 +23,18 @@ def get_sportsradar_data(full_url, api_key):
     response.raise_for_status()
     return response.json()
 
-def get_boxscores_for_date(year, month, day, league, config):
+def get_boxscores_for_date(year, month, day, config):
     """
     Fetches and returns a DataFrame of boxscores for a given date and league.
+
+    Args:
+        year (str): The year of the games (e.g., "2024").
+        month (str): The month of the games (e.g., "08").
+        day (str): The day of the games (e.g., "28").
+        config (dict): Configuration dictionary containing API key and endpoints.
+
+    Returns:
+        pd.DataFrame: DataFrame containing boxscore data for the specified date.
     """
     api_key = config["API_KEY"]
     endpoints = config.get("ENDPOINTS", {})
@@ -24,6 +46,7 @@ def get_boxscores_for_date(year, month, day, league, config):
     full_url = f"{boxscore_endpoint}{year}/{month}/{day}/boxscore.json"
     try:
         data = get_sportsradar_data(full_url, api_key)
+        
         # Extract games from response
         games = []
         if "league" in data and "games" in data["league"]:
@@ -45,6 +68,12 @@ def get_boxscores_for_date(year, month, day, league, config):
 def get_awards(config):
     """
     Fetches and returns a DataFrame of MLB awards.
+
+    Args:
+        config (dict): Configuration dictionary containing API key and endpoints.
+
+    Returns:
+        pd.DataFrame: DataFrame containing MLB awards data.
     """
     api_key = config["API_KEY"]
     endpoints = config.get("ENDPOINTS", {})

@@ -1,13 +1,35 @@
+import argparse
 from utils.io import load_config
 from utils.endpoints import get_daily_data
 
 def main():
+    # Parse command line arguments
+    parser = argparse.ArgumentParser(description="Get MLB data for a specific date.")
+    parser.add_argument('-c', '-config', type=str, default="config/mlb_config.json", help="Path to config file")
+    parser.add_argument(
+        "-d", "-date",
+        type=str,
+        required=False,
+        default="2025-09-17",
+        help="Date in YYYY-MM-DD format"
+    )
+    parser.add_argument(
+        "-dt", "-data_type", "-datatype",
+        type=str,
+        required=False,
+        default="Summary",
+        help="Type of data to retrieve (e.g., Summary, Schedule, Transactions)",
+        dest="data_type"
+    )
+    args = parser.parse_args()
+    
     # Load configuration
-    config = load_config()
+    config = load_config(config_path = args.config)
     
     # Get Daily Data
-    print("Daily Data for 2024-08-28:")
-    df = get_daily_data("2024", "08", "28", config=config, data_type = "Summary")
+    year, month, day = args.date.split("-")
+    print(f"{args.data_type} for {year}-{month}-{day}:")
+    df = get_daily_data(year, month, day, config=config, data_type = "Summary")
     print(df)
 
     # Too many requests in a short time will lead to being temporarily blocked. Switch to command line argument for one request at a time

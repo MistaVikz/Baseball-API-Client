@@ -23,7 +23,26 @@ def get_sportsradar_data(full_url, api_key):
     response.raise_for_status()
     return response.json()
 
-def get_boxscores_for_date(year, month, day, config):
+def build_full_url(base_url, year=None, month=None, day=None, data_type=None):
+    """
+    Constructs the full URL for the API request based on the base URL and date parameters.
+
+    Args:
+        base_url (str): The base URL for the API endpoint.
+        year (str, optional): The year of the games (e.g., "2024").
+        month (str, optional): The month of the games (e.g., "08").
+        day (str, optional): The day of the games (e.g., "28").
+        additional_path (str, optional): Any additional path to append to the URL.
+    Returns:
+        str: The constructed full URL.
+    """
+    
+    url = base_url
+    if year and month and day:
+        url += f"{year}/{month}/{day}/{data_type.lower()}.json"
+    return url
+
+def get_daily_data(year, month, day, config, data_type):
     """
     Fetches and returns a DataFrame of boxscores for a given date and league.
 
@@ -38,12 +57,13 @@ def get_boxscores_for_date(year, month, day, config):
     """
     api_key = config["API_KEY"]
     endpoints = config.get("ENDPOINTS", {})
-    boxscore_endpoint = endpoints.get("Boxscore")
-    if not boxscore_endpoint:
-        print("Boxscore endpoint not found in config.")
+    endpoint = endpoints.get("Daily")
+    if not endpoint:
+        print("Endpoint not found in config.")
         return pd.DataFrame()
 
-    full_url = f"{boxscore_endpoint}{year}/{month}/{day}/boxscore.json"
+    full_url = build_full_url(endpoint, year, month, day, data_type)
+
     try:
         data = get_sportsradar_data(full_url, api_key)
         

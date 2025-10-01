@@ -208,15 +208,8 @@ def flatten_teams_hierarchy(data, parent_info=None):
 
 def get_league_data(config, data_type):
     """
-    Fetches and returns a DataFrame of league data (e.g., injuries, depth charts, hierarchy, etc.).
-    Handles any nested structure and flattens all teams with their parent context.
-
-    Args:
-        config (dict): Configuration dictionary containing credentials and endpoints.
-        data_type (str): The type of league data to fetch (e.g., "injuries", "league_depth_chart", "league_hierarchy").
-
-    Returns:
-        pd.DataFrame: DataFrame containing the requested league data.
+    Fetches and returns a DataFrame of league data (e.g., injuries, depth charts, hierarchy, venues, etc.).
+    Uses custom flattening for nested structures, but for venues just normalizes the venues list.
     """
     credentials = config["CREDENTIALS"]
     api_key = credentials["API_KEY"]
@@ -232,21 +225,20 @@ def get_league_data(config, data_type):
     try:
         data = get_sportsradar_data(full_url, api_key)
         if data_type.lower() == "league_hierarchy":
-            # Only flatten to the team level for hierarchy data
             records = flatten_teams_hierarchy(data)
+            return pd.DataFrame(records)
+        elif data_type.lower() == "venues":
+            venues = data.get("venues", [])
+            return pd.json_normalize(venues)
         else:
-            # General flattening for other data types
+            # Use your general flatten_nested for other types
             if "teams" in data:
                 records = flatten_nested(data["teams"])
             elif "leagues" in data:
                 records = flatten_nested(data["leagues"])
             else:
                 records = flatten_nested(data)
-        if records:
-            return pd.DataFrame(records)
-        else:
-            print(f"No {data_type} found.")
-            return pd.DataFrame()
+            return pd.DataFrame(records) if records else pd.DataFrame()
     except Exception as e:
         print(f"Error: {e}")
         return pd.DataFrame()

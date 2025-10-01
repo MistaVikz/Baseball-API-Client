@@ -1,5 +1,6 @@
 import json
 import argparse
+import datetime
 
 def load_config(config_path="config/mlb_config.json"):
     """
@@ -69,3 +70,44 @@ def get_request_type(args, config):
         return "Transactions"
     else:
         return None
+    
+def validate_date(date_str):
+    """
+    Validates that the date string is in YYYY-MM-DD format and is a valid date.
+
+    Args:
+        date_str (str): Date string to validate.
+
+    Returns:
+        bool: True if valid, False otherwise.
+    """
+    try:
+        datetime.datetime.strptime(date_str, "%Y-%m-%d")
+        return True
+    except ValueError:
+        return False
+
+def validate_data_type(data_type, config):
+    """
+    Validates that the data_type exists in the config's ENDPOINTS.
+
+    Args:
+        data_type (str): The data type to validate.
+        config (dict): The configuration data as a dictionary.
+
+    Returns:
+        bool: True if valid, False otherwise. If invalid, raises ValueError with valid options.
+    """
+    endpoints = config.get("ENDPOINTS", {})
+    all_types = set()
+    for section in endpoints.values():
+        all_types.update(k.lower() for k in section.keys())
+    if data_type.lower() in all_types:
+        return True
+    else:
+        valid_types = []
+        for section in endpoints.values():
+            valid_types.extend(section.keys())
+        raise ValueError(
+            f"Invalid data_type: {data_type}. Must be one of: {', '.join(sorted(valid_types))}"
+        )

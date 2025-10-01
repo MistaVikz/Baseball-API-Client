@@ -1,12 +1,17 @@
-from utils.io import load_config, get_command_line_args, get_request_type
+from utils.io import load_config, get_command_line_args, get_request_type, validate_date, validate_data_type
 from utils.endpoints import get_daily_data, get_transactions_data
 
 def main():
     # Parse command line arguments
     args = get_command_line_args()
     
-    # Load configuration and determine request type
+    # Load/validate configuration and determine request type
     config = load_config(config_path = args.config)
+    if not validate_date(args.date):
+        raise ValueError(f"Invalid date format: {args.date}. Use YYYY-MM-DD.")
+
+    if not validate_data_type(args.data_type, config):
+        raise ValueError(f"Invalid data_type: {args.data_type}. Must be one of: {', '.join(sorted(validate_data_type.__defaults__[1]['ENDPOINTS'].keys()))}")
     request_type = get_request_type(args, config)
     
     # Handle requests based on type
@@ -24,12 +29,8 @@ def main():
         print(df)
     elif request_type == 'League':
         print("League data requests are not yet implemented.")
-
-
-    # Get transactions for a date DOESN'T WORK ENDPOINT IS SLIGHTLY DIFFERENT
-    # print("\nTransactions for 2024-08-28:")
-    # df_transactions = get_daily_data("2024", "08", "28", config=config, data_type = "Transactions")
-    # print(df_transactions)
+    else:
+        raise ValueError(f"Could not determine request type for data_type: {args.data_type}")
 
     # Get awards
     #print("\nMLB Awards:")

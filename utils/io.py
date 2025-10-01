@@ -1,4 +1,5 @@
 import json
+import argparse
 
 def load_config(config_path="config/mlb_config.json"):
     """
@@ -12,3 +13,29 @@ def load_config(config_path="config/mlb_config.json"):
     """
     with open(config_path, "r") as f:
         return json.load(f)
+    
+def get_command_line_args():
+    parser = argparse.ArgumentParser(description="Get MLB data for a specific date.")
+    parser.add_argument(
+        "-c", "--config",
+        type=str,
+        default="config/mlb_config.json",
+        help="Path to config file",
+        dest="config"
+    )
+    parser.add_argument(
+        "-d", "--date",
+        type=str,
+        required=False,
+        default="2025-09-17",
+        help="Date in YYYY-MM-DD format"
+    )
+    parser.add_argument(
+        "-dt", "--data_type", "--datatype",
+        type=str,
+        required=False,
+        default="Summary",
+        help="Type of data to retrieve (e.g., Summary, Schedule, Transactions)",
+        dest="data_type"
+    )
+    return parser.parse_args()

@@ -87,7 +87,7 @@ def get_daily_data(year, month, day, config, data_type):
 
 def get_awards(config):
     """
-    Fetches and returns a DataFrame of MLB awards.
+    Fetches and returns a DataFrame of MLB awards. CURRENTLY NOT USED
 
     Args:
         config (dict): Configuration dictionary containing API key and endpoints.

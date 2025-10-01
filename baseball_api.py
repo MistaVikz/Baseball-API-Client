@@ -1,27 +1,9 @@
-import argparse
-from utils.io import load_config
+from utils.io import load_config, get_command_line_args
 from utils.endpoints import get_daily_data
 
 def main():
     # Parse command line arguments
-    parser = argparse.ArgumentParser(description="Get MLB data for a specific date.")
-    parser.add_argument('-c', '-config', type=str, default="config/mlb_config.json", help="Path to config file")
-    parser.add_argument(
-        "-d", "-date",
-        type=str,
-        required=False,
-        default="2025-09-17",
-        help="Date in YYYY-MM-DD format"
-    )
-    parser.add_argument(
-        "-dt", "-data_type", "-datatype",
-        type=str,
-        required=False,
-        default="Summary",
-        help="Type of data to retrieve (e.g., Summary, Schedule, Transactions)",
-        dest="data_type"
-    )
-    args = parser.parse_args()
+    args = get_command_line_args()
     
     # Load configuration
     config = load_config(config_path = args.config)

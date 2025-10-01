@@ -1,5 +1,5 @@
 from utils.io import load_config, get_command_line_args, get_request_type, validate_date, validate_data_type
-from utils.endpoints import get_daily_data, get_transactions_data
+from utils.endpoints import get_daily_data, get_transactions_data, get_league_data
 
 def main():
     # Parse command line arguments
@@ -28,7 +28,11 @@ def main():
         df = get_transactions_data(year, month, day, config)
         print(df)
     elif request_type == 'League':
-        print("League data requests are not yet implemented.")
+        data_type = args.data_type
+
+        print(f"{request_type} Request for {args.data_type}:")
+        df = get_league_data(config, data_type)
+        print(df)
     else:
         raise ValueError(f"Could not determine request type for data_type: {args.data_type}")
 

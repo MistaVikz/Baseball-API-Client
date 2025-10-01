@@ -144,3 +144,109 @@ def get_transactions_data(year, month, day, config):
     except Exception as e:
         print(f"Error: {e}")
         return pd.DataFrame()
+    
+def flatten_nested(data, parent_info=None):
+    """
+    Recursively flattens nested lists of dicts, producing a record for each leaf dict.
+    Each record includes all parent context.
+    """
+    if parent_info is None:
+        parent_info = {}
+
+    records = []
+
+    if isinstance(data, dict):
+        # Separate out non-list/dict fields for context
+        context = {k: v for k, v in data.items() if not isinstance(v, (list, dict))}
+        combined_info = {**parent_info, **context}
+        # For each list/dict field, recurse
+        for k, v in data.items():
+            if isinstance(v, list):
+                for item in v:
+                    records.extend(flatten_nested(item, combined_info))
+            elif isinstance(v, dict):
+                records.extend(flatten_nested(v, combined_info))
+        # If there are no list/dict fields, this is a leaf node
+        if all(not isinstance(v, (list, dict)) for v in data.values()):
+            records.append(combined_info)
+    elif isinstance(data, list):
+        for item in data:
+            records.extend(flatten_nested(item, parent_info))
+    return records
+
+def flatten_teams_hierarchy(data, parent_info=None):
+    """
+    Recursively flattens all teams in a nested league/division structure.
+    Each team record includes info from its parent league/division(s).
+    Stops at the team level (does not flatten venue/colors/etc).
+    """
+    if parent_info is None:
+        parent_info = {}
+
+    records = []
+
+    if isinstance(data, dict):
+        # If this dict has a 'teams' key, process each team
+        if "teams" in data and isinstance(data["teams"], list):
+            for team in data["teams"]:
+                # Combine parent info with team info (excluding nested lists/dicts)
+                team_info = {k: v for k, v in team.items() if not isinstance(v, (list, dict))}
+                record = {**parent_info, **team_info}
+                records.append(record)
+        # Recurse into all dict/list values except 'teams'
+        for k, v in data.items():
+            if k != "teams" and isinstance(v, (dict, list)):
+                # For context, add this level's info (excluding nested structures)
+                next_parent = {**parent_info}
+                if not isinstance(v, list):
+                    next_parent[k] = v
+                records.extend(flatten_teams_hierarchy(v, next_parent))
+    elif isinstance(data, list):
+        for item in data:
+            records.extend(flatten_teams_hierarchy(item, parent_info))
+    return records
+
+def get_league_data(config, data_type):
+    """
+    Fetches and returns a DataFrame of league data (e.g., injuries, depth charts, hierarchy, etc.).
+    Handles any nested structure and flattens all teams with their parent context.
+
+    Args:
+        config (dict): Configuration dictionary containing credentials and endpoints.
+        data_type (str): The type of league data to fetch (e.g., "injuries", "league_depth_chart", "league_hierarchy").
+
+    Returns:
+        pd.DataFrame: DataFrame containing the requested league data.
+    """
+    credentials = config["CREDENTIALS"]
+    api_key = credentials["API_KEY"]
+    endpoints = config.get("ENDPOINTS", {})
+    league_endpoints = endpoints.get("League", {})
+    endpoint_url = league_endpoints.get(data_type.lower())
+    if not endpoint_url:
+        print(f"{data_type} endpoint not found in config.")
+        return pd.DataFrame()
+    
+    full_url = build_full_url(endpoint_url, credentials)
+
+    try:
+        data = get_sportsradar_data(full_url, api_key)
+        if data_type.lower() == "league_hierarchy":
+            # Only flatten to the team level for hierarchy data
+            records = flatten_teams_hierarchy(data)
+        else:
+            # General flattening for other data types
+            if "teams" in data:
+                records = flatten_nested(data["teams"])
+            elif "leagues" in data:
+                records = flatten_nested(data["leagues"])
+            else:
+                records = flatten_nested(data)
+        if records:
+            return pd.DataFrame(records)
+        else:
+            print(f"No {data_type} found.")
+            return pd.DataFrame()
+    except Exception as e:
+        print(f"Error: {e}")
+        return pd.DataFrame()

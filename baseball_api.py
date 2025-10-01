@@ -1,5 +1,5 @@
 from utils.io import load_config, get_command_line_args, get_request_type
-from utils.endpoints import get_daily_data
+from utils.endpoints import get_daily_data, get_transactions_data
 
 def main():
     # Parse command line arguments
@@ -20,7 +20,8 @@ def main():
         data_type = args.data_type
         year, month, day = args.date.split("-")
         print(f"{request_type} Request for {args.data_type}: {year}-{month}-{day}:")
-        print("Transaction data requests are not yet implemented.")
+        df = get_transactions_data(year, month, day, config)
+        print(df)
     elif request_type == 'League':
         print("League data requests are not yet implemented.")
 

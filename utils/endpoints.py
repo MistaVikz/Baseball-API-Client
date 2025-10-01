@@ -117,14 +117,24 @@ def get_transactions_data(year, month, day, config):
 
     try:
         data = get_sportsradar_data(full_url, api_key)
-        # Extract transactions from response
+        # Extract transactions from players
         transactions = []
-        if "league" in data and "transactions" in data["league"]:
-            transactions = data["league"]["transactions"]
-        elif "transactions" in data:
-            transactions = data["transactions"]
-        else:
-            print("Could not find transactions in response.")
+        players = data.get("players", [])
+        for player in players:
+            player_info = {
+                "player_id": player.get("id"),
+                "first_name": player.get("first_name"),
+                "last_name": player.get("last_name"),
+                "full_name": player.get("full_name"),
+                "position": player.get("position"),
+                "primary_position": player.get("primary_position"),
+                "status": player.get("status"),
+                "jersey_number": player.get("jersey_number"),
+            }
+            for txn in player.get("transactions", []):
+                txn_copy = txn.copy()
+                txn_copy.update(player_info)
+                transactions.append(txn_copy)
         if transactions:
             df = pd.json_normalize(transactions)
             return df

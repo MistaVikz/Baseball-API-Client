@@ -39,3 +39,33 @@ def get_command_line_args():
         dest="data_type"
     )
     return parser.parse_args()
+
+def get_request_type(args, config):
+    """
+    Determines if the command line arguments are for a league, daily, or transactions data request,
+    using the config file to get valid types.
+
+    Args:
+        args (argparse.Namespace): Parsed command line arguments.
+        config (dict): The configuration data as a dictionary.
+
+    Returns:
+        str: "League" if the request is for league data,
+             "Daily" if for daily data,
+             "Transactions" if for transactions data,
+             or None if undetermined.
+    """
+    endpoints = config.get("ENDPOINTS", {})
+    league_types = set(k.lower() for k in endpoints.get("League", {}).keys())
+    daily_types = set(k.lower() for k in endpoints.get("Daily", {}).keys())
+    transactions_types = set(k.lower() for k in endpoints.get("Transactions", {}).keys())
+
+    data_type = args.data_type.lower()
+    if data_type in league_types:
+        return "League"
+    elif data_type in daily_types:
+        return "Daily"
+    elif data_type in transactions_types:
+        return "Transactions"
+    else:
+        return None

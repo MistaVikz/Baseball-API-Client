@@ -23,50 +23,49 @@ def get_sportsradar_data(full_url, api_key):
     response.raise_for_status()
     return response.json()
 
-def build_full_url(base_url, year=None, month=None, day=None, data_type=None):
+def build_full_url(base_url, year=None, month=None, day=None):
     """
     Constructs the full URL for the API request based on the base URL and date parameters.
 
     Args:
-        base_url (str): The base URL for the API endpoint.
+        base_url (str): The base URL for the API endpoint, with placeholders for year, month, day.
         year (str, optional): The year of the games (e.g., "2024").
         month (str, optional): The month of the games (e.g., "08").
         day (str, optional): The day of the games (e.g., "28").
-        additional_path (str, optional): Any additional path to append to the URL.
+
     Returns:
         str: The constructed full URL.
     """
-    
-    url = base_url
     if year and month and day:
-        url += f"{year}/{month}/{day}/{data_type.lower()}.json"
-    return url
+        return base_url.format(year=year, month=month, day=day)
+    return base_url
 
 def get_daily_data(year, month, day, config, data_type):
     """
-    Fetches and returns a DataFrame of boxscores for a given date and league.
+    Fetches and returns a DataFrame of daily data (schedule, summary, transactions) for a given date.
 
     Args:
         year (str): The year of the games (e.g., "2024").
         month (str): The month of the games (e.g., "08").
         day (str): The day of the games (e.g., "28").
         config (dict): Configuration dictionary containing API key and endpoints.
+        data_type (str): The type of daily data to fetch ("schedule", "summary", "transactions").
 
     Returns:
-        pd.DataFrame: DataFrame containing boxscore data for the specified date.
+        pd.DataFrame: DataFrame containing the requested daily data for the specified date.
     """
     api_key = config["API_KEY"]
     endpoints = config.get("ENDPOINTS", {})
-    endpoint = endpoints.get("Daily")
-    if not endpoint:
-        print("Endpoint not found in config.")
+    daily_endpoints = endpoints.get("Daily", {})
+    endpoint_url = daily_endpoints.get(data_type.lower())
+    if not endpoint_url:
+        print(f"{data_type} endpoint not found in config.")
         return pd.DataFrame()
 
-    full_url = build_full_url(endpoint, year, month, day, data_type)
+    full_url = build_full_url(endpoint_url, year, month, day)
 
     try:
         data = get_sportsradar_data(full_url, api_key)
-        
         # Extract games from response
         games = []
         if "league" in data and "games" in data["league"]:

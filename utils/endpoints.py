@@ -23,12 +23,13 @@ def get_sportsradar_data(full_url, api_key):
     response.raise_for_status()
     return response.json()
 
-def build_full_url(base_url, year=None, month=None, day=None):
+def build_full_url(base_url, credentials, year=None, month=None, day=None):
     """
-    Constructs the full URL for the API request based on the base URL and date parameters.
+    Constructs the full URL for the API request based on the base URL, credentials, and date parameters.
 
     Args:
-        base_url (str): The base URL for the API endpoint, with placeholders for year, month, day.
+        base_url (str): The base URL for the API endpoint, with placeholders for access_level, language_code, year, month, day.
+        credentials (dict): Dictionary containing 'access_level' and 'language_code'.
         year (str, optional): The year of the games (e.g., "2024").
         month (str, optional): The month of the games (e.g., "08").
         day (str, optional): The day of the games (e.g., "28").
@@ -36,25 +37,31 @@ def build_full_url(base_url, year=None, month=None, day=None):
     Returns:
         str: The constructed full URL.
     """
-    if year and month and day:
-        return base_url.format(year=year, month=month, day=day)
-    return base_url
+    url = base_url.format(
+        access_level=credentials["ACCESS_LEVEL"],
+        language_code=credentials["LANGUAGE_CODE"],
+        year=year if year else "",
+        month=month if month else "",
+        day=day if day else ""
+    )
+    return url
 
 def get_daily_data(year, month, day, config, data_type):
     """
-    Fetches and returns a DataFrame of daily data (schedule, summary, transactions) for a given date.
+    Fetches and returns a DataFrame of daily data (schedule, summary) for a given date.
 
     Args:
         year (str): The year of the games (e.g., "2024").
         month (str): The month of the games (e.g., "08").
         day (str): The day of the games (e.g., "28").
-        config (dict): Configuration dictionary containing API key and endpoints.
-        data_type (str): The type of daily data to fetch ("schedule", "summary", "transactions").
+        config (dict): Configuration dictionary containing credentials and endpoints.
+        data_type (str): The type of daily data to fetch ("schedule", "summary").
 
     Returns:
         pd.DataFrame: DataFrame containing the requested daily data for the specified date.
     """
-    api_key = config["API_KEY"]
+    credentials = config["CREDENTIALS"]
+    api_key = credentials["API_KEY"]
     endpoints = config.get("ENDPOINTS", {})
     daily_endpoints = endpoints.get("Daily", {})
     endpoint_url = daily_endpoints.get(data_type.lower())
@@ -62,7 +69,7 @@ def get_daily_data(year, month, day, config, data_type):
         print(f"{data_type} endpoint not found in config.")
         return pd.DataFrame()
 
-    full_url = build_full_url(endpoint_url, year, month, day)
+    full_url = build_full_url(endpoint_url, credentials, year, month, day)
 
     try:
         data = get_sportsradar_data(full_url, api_key)
@@ -84,30 +91,45 @@ def get_daily_data(year, month, day, config, data_type):
         print(f"Error: {e}")
         return pd.DataFrame()
 
-def get_awards(config):
+def get_transactions_data(year, month, day, config):
     """
-    Fetches and returns a DataFrame of MLB awards. CURRENTLY NOT USED
+    Fetches and returns a DataFrame of transactions for a given date.
 
     Args:
-        config (dict): Configuration dictionary containing API key and endpoints.
+        year (str): The year of the transactions (e.g., "2024").
+        month (str): The month of the transactions (e.g., "08").
+        day (str): The day of the transactions (e.g., "28").
+        config (dict): Configuration dictionary containing credentials and endpoints.
 
     Returns:
-        pd.DataFrame: DataFrame containing MLB awards data.
+        pd.DataFrame: DataFrame containing the transactions data for the specified date.
     """
-    api_key = config["API_KEY"]
+    credentials = config["CREDENTIALS"]
+    api_key = credentials["API_KEY"]
     endpoints = config.get("ENDPOINTS", {})
-    awards_endpoint = endpoints.get("Awards")
-    if not awards_endpoint:
-        print("Awards endpoint not found in config.")
+    transactions_endpoints = endpoints.get("Transactions", {})
+    endpoint_url = transactions_endpoints.get("transactions")
+    if not endpoint_url:
+        print("Transactions endpoint not found in config.")
         return pd.DataFrame()
 
+    full_url = build_full_url(endpoint_url, credentials, year, month, day)
+
     try:
-        data = get_sportsradar_data(awards_endpoint, api_key)
-        if data and "awards" in data:
-            df = pd.DataFrame(data["awards"])
+        data = get_sportsradar_data(full_url, api_key)
+        # Extract transactions from response
+        transactions = []
+        if "league" in data and "transactions" in data["league"]:
+            transactions = data["league"]["transactions"]
+        elif "transactions" in data:
+            transactions = data["transactions"]
+        else:
+            print("Could not find transactions in response.")
+        if transactions:
+            df = pd.json_normalize(transactions)
             return df
         else:
-            print("No awards data found.")
+            print("No transactions found for this date.")
             return pd.DataFrame()
     except Exception as e:
         print(f"Error: {e}")

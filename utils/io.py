@@ -3,7 +3,7 @@ import argparse
 
 def load_config(config_path="config/mlb_config.json"):
     """
-    Loads the configuration file containing API keys and endpoint URLs.
+    Loads the configuration file containing credentials and endpoint URLs.
 
     Args:
         config_path (str): Path to the configuration JSON file. Defaults to "config/mlb_config.json".

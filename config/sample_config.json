@@ -1,14 +1,20 @@
 {
-    "API_KEY": "YOUR_API_KEY_HERE",
+    "CREDENTIALS": {
+        "API_KEY": "YOUR_API_KEY_HERE",
+        "ACCESS_LEVEL": "trial",
+        "LANGUAGE_CODE": "en"
+    },
     "ENDPOINTS": {
         "League": {
-            "awards": "https://api.sportradar.com/mlb/trial/v8/en/league/awards.json",
-            "injuries": "https://api.sportradar.com/mlb/trial/v8/en/league/injuries.json"
+            "awards": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/awards.json",
+            "injuries": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/injuries.json"
         },
         "Daily": {
-            "schedule": "https://api.sportradar.com/mlb/trial/v8/en/games/{year}/{month}/{day}/schedule.json",
-            "summary": "https://api.sportradar.com/mlb/trial/v8/en/games/{year}/{month}/{day}/summary.json",
-            "transactions": "https://api.sportradar.com/mlb/trial/v8/en/games/{year}/{month}/{day}/transactions.json"
+            "schedule": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/games/{year}/{month}/{day}/schedule.json",
+            "summary": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/games/{year}/{month}/{day}/summary.json"
+        },
+        "Transactions": {
+            "transactions": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/{year}/{month}/{day}/transactions.json"
         }
     }
 }

@@ -1,6 +1,6 @@
 {
     "CREDENTIALS": {
-        "API_KEY": "wy7P5qpLZxn8QdlouflXn9V2674CcqFUJQfkOfQT",
+        "API_KEY": "YOUR_API_KEY_HERE",
         "ACCESS_LEVEL": "trial",
         "LANGUAGE_CODE": "en"
     },
@@ -21,6 +21,10 @@
         },
         "Transactions": {
             "transactions": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/{year}/{month}/{day}/transactions.json"
+        },
+        "Season": {
+            "rankings": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/seasons/{season}/REG/rankings.json"
+            
         }
     }
 }

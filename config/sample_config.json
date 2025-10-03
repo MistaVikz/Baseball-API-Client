@@ -1,13 +1,19 @@
 {
     "CREDENTIALS": {
-        "API_KEY": "YOUR_API_KEY_HERE",
+        "API_KEY": "wy7P5qpLZxn8QdlouflXn9V2674CcqFUJQfkOfQT",
         "ACCESS_LEVEL": "trial",
         "LANGUAGE_CODE": "en"
     },
     "ENDPOINTS": {
         "League": {
-            "awards": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/awards.json",
-            "injuries": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/injuries.json"
+            "injuries": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/injuries.json",
+            "league_depth_chart" :  "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/depth_charts.json",
+            "league_hierarchy": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/hierarchy.json",
+            "officials": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/officials.json",
+            "teams": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/teams.json",
+            "venues": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/venues.json",
+            "free_agents": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/free_agents.json",
+            "awards": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/awards/list.json"
         },
         "Daily": {
             "schedule": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/games/{year}/{month}/{day}/schedule.json",

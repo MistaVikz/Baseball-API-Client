@@ -23,7 +23,7 @@ def get_sportsradar_data(full_url, api_key):
     response.raise_for_status()
     return response.json()
 
-def build_full_url(base_url, credentials, year=None, month=None, day=None):
+def build_full_url(base_url, credentials, year=None, month=None, day=None, season=None):
     """
     Constructs the full URL for the API request based on the base URL, credentials, and date parameters.
 
@@ -42,7 +42,8 @@ def build_full_url(base_url, credentials, year=None, month=None, day=None):
         language_code=credentials["LANGUAGE_CODE"],
         year=year if year else "",
         month=month if month else "",
-        day=day if day else ""
+        day=day if day else "",
+        season = season if season else ""
     )
     return url
 
@@ -215,6 +216,7 @@ def get_league_data(config, data_type):
     api_key = credentials["API_KEY"]
     endpoints = config.get("ENDPOINTS", {})
     league_endpoints = endpoints.get("League", {})
+    
     endpoint_url = league_endpoints.get(data_type.lower())
     if not endpoint_url:
         print(f"{data_type} endpoint not found in config.")
@@ -239,6 +241,80 @@ def get_league_data(config, data_type):
             else:
                 records = flatten_nested(data)
             return pd.DataFrame(records) if records else pd.DataFrame()
+    except Exception as e:
+        print(f"Error: {e}")
+        return pd.DataFrame()
+
+def flatten_season_rankings(data, parent_info=None):
+    """
+    Recursively flattens all teams in a nested season rankings structure.
+    Each team record includes info from its parent league/division(s) and its rank.
+    """
+    if parent_info is None:
+        parent_info = {}
+
+    records = []
+
+    if isinstance(data, dict):
+        # If this dict has a 'teams' key, process each team
+        if "teams" in data and isinstance(data["teams"], list):
+            for team in data["teams"]:
+                # Combine parent info with team info (excluding nested lists/dicts except 'rank')
+                team_info = {k: v for k, v in team.items() if not isinstance(v, (list, dict)) or k == "rank"}
+                # If 'rank' is a dict, flatten it into the record
+                rank_info = team_info.pop("rank", {})
+                record = {**parent_info, **team_info}
+                if isinstance(rank_info, dict):
+                    record.update({f"rank_{k}": v for k, v in rank_info.items()})
+                records.append(record)
+        # Recurse into all dict/list values except 'teams'
+        for k, v in data.items():
+            if k != "teams" and isinstance(v, (dict, list)):
+                # For context, add this level's info (excluding nested structures)
+                next_parent = {**parent_info}
+                if not isinstance(v, list):
+                    next_parent[k] = v
+                records.extend(flatten_season_rankings(v, next_parent))
+    elif isinstance(data, list):
+        for item in data:
+            records.extend(flatten_season_rankings(item, parent_info))
+    return records
+
+def get_season_data(season, config, data_type):
+    """
+    Fetches and returns a DataFrame of season data (e.g., rankings) for a given season.
+
+    Args:
+        season (str): The season year (e.g., "2024").
+        config (dict): Configuration dictionary containing credentials and endpoints.
+        data_type (str): The type of season data to fetch ("rankings").
+
+    Returns:
+        pd.DataFrame: DataFrame containing the requested season data for the specified season.
+    """
+    credentials = config["CREDENTIALS"]
+    api_key = credentials["API_KEY"]
+    endpoints = config.get("ENDPOINTS", {})
+    season_endpoints = endpoints.get("Season", {})
+    endpoint_url = season_endpoints.get(data_type.lower())
+    if not endpoint_url:
+        print(f"{data_type} endpoint not found in config.")
+        return pd.DataFrame()
+
+    full_url = build_full_url(endpoint_url, credentials, season=season)
+    
+    try:
+        data = get_sportsradar_data(full_url, api_key)
+        # Flatten teams with rankings from the nested structure
+        league = data.get("league", {})
+        season_data = league.get("season", {})
+        leagues = season_data.get("leagues", [])
+        records = flatten_season_rankings(leagues)
+        if records:
+            return pd.DataFrame(records)
+        else:
+            print("No rankings found for this season.")
+            return pd.DataFrame()
     except Exception as e:
         print(f"Error: {e}")
         return pd.DataFrame()

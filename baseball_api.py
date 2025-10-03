@@ -1,5 +1,5 @@
-from utils.io import load_config, get_command_line_args, get_request_type, validate_date, validate_data_type
-from utils.endpoints import get_daily_data, get_transactions_data, get_league_data
+from utils.io import load_config, get_command_line_args, get_request_type, validate_date, validate_data_type, validate_season
+from utils.endpoints import get_daily_data, get_transactions_data, get_league_data, get_season_data
 
 def main():
     # Parse command line arguments
@@ -10,8 +10,11 @@ def main():
     if not validate_date(args.date):
         raise ValueError(f"Invalid date format: {args.date}. Use YYYY-MM-DD.")
 
+    if not validate_season(args.season):
+        raise ValueError(f"Invalid season format: {args.season}. Use a four-digit year like 2024.")
+
     if not validate_data_type(args.data_type, config):
-        raise ValueError(f"Invalid data_type: {args.data_type}. Must be one of: {', '.join(sorted(validate_data_type.__defaults__[1]['ENDPOINTS'].keys()))}")
+        raise ValueError(f"Invalid data_type: {args.data_type}. Must be one of: {', '.join(sorted(validate_data_type.__defaults__[1]['ENDPOINTS'].keys()))}")    
     request_type = get_request_type(args, config)
     
     # Handle requests based on type
@@ -33,13 +36,16 @@ def main():
         print(f"{request_type} Request for {args.data_type}:")
         df = get_league_data(config, data_type)
         print(df)
+    elif request_type == 'Season':
+        data_type = args.data_type
+        season = args.season
+        print(f"{request_type} Request for {args.data_type}: Season {season}:")
+        df = get_season_data(season, config, data_type)
+        print(df)
     else:
         raise ValueError(f"Could not determine request type for data_type: {args.data_type}")
 
-    # Get awards
-    #print("\nMLB Awards:")
-    #df_awards = get_awards(config=config)
-    #print(df_awards)
+    # Need to update help in argparse to reflect new data types
 
 if __name__ == "__main__":
     main()

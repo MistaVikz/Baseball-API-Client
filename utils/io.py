@@ -39,6 +39,14 @@ def get_command_line_args():
         help="Type of data to retrieve (e.g., Summary, Schedule, Transactions)",
         dest="data_type"
     )
+    parser.add_argument(
+        "-s", "--season",
+        type=str,
+        required=False,
+        default="2024",
+        help="Season year (e.g., 2024) for season-specific data",
+        dest="season"
+    )
     return parser.parse_args()
 
 def get_request_type(args, config):
@@ -60,6 +68,7 @@ def get_request_type(args, config):
     league_types = set(k.lower() for k in endpoints.get("League", {}).keys())
     daily_types = set(k.lower() for k in endpoints.get("Daily", {}).keys())
     transactions_types = set(k.lower() for k in endpoints.get("Transactions", {}).keys())
+    season_types = set(k.lower() for k in endpoints.get("Season", {}).keys())
 
     data_type = args.data_type.lower()
     if data_type in league_types:
@@ -68,6 +77,8 @@ def get_request_type(args, config):
         return "Daily"
     elif data_type in transactions_types:
         return "Transactions"
+    elif data_type in season_types:
+        return "Season"
     else:
         return None
     
@@ -111,3 +122,17 @@ def validate_data_type(data_type, config):
         raise ValueError(
             f"Invalid data_type: {data_type}. Must be one of: {', '.join(sorted(valid_types))}"
         )
+    
+def validate_season(season_str):
+    """
+    Validates that the season string is a four-digit year.
+
+    Args:
+        season_str (str): Season string to validate.
+
+    Returns:
+        bool: True if valid, False otherwise.
+    """
+    if len(season_str) == 4 and season_str.isdigit():
+        return True
+    return False

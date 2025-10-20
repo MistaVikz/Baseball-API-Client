@@ -1,6 +1,6 @@
 import requests
 import pandas as pd
-from .helpers import flatten_nested, flatten_teams_hierarchy, flatten_season_rankings, build_full_url
+from .helpers import flatten_nested, flatten_teams_hierarchy, flatten_season_rankings, flatten_season_awards, build_full_url
 
 def get_sportsradar_data(full_url, api_key):
     """
@@ -163,33 +163,52 @@ def get_league_data(config, data_type):
 
 def get_season_data(season, config, data_type):
     """
-    Fetches and returns a DataFrame of season data (e.g., rankings) for a given season.
-
-    Args:
-        season (str): The season year (e.g., "2024").
-        config (dict): Configuration dictionary containing credentials and endpoints.
-        data_type (str): The type of season data to fetch ("rankings").
-
-    Returns:
-        pd.DataFrame: DataFrame containing the requested season data for the specified season.
+    Fetches and returns a DataFrame of season data (rankings or season_awards) for a given season.
+    Looks up the endpoint by searching all ENDPOINTS sections so it works whether the config
+    section is named "Season", "Seasonal" or anything else.
     """
+    import pandas as pd
+
     credentials = config["CREDENTIALS"]
     api_key = credentials["API_KEY"]
     endpoints = config.get("ENDPOINTS", {})
-    season_endpoints = endpoints.get("Season", {})
-    endpoint_url = season_endpoints.get(data_type.lower())
-    if not endpoint_url:
+
+    # Find the endpoints section that contains this data_type (case-insensitive)
+    section = None
+    endpoint_key = None
+    for sec_name, sec_map in endpoints.items():
+        for k in sec_map.keys():
+            if k.lower() == data_type.lower():
+                section = sec_map
+                endpoint_key = k
+                break
+        if section:
+            break
+
+    if section is None or endpoint_key is None:
         print(f"{data_type} endpoint not found in config.")
         return pd.DataFrame()
 
-    full_url = build_full_url(endpoint_url, credentials, season=season)
+    endpoint_url = section.get(endpoint_key)
     
+    full_url = build_full_url(endpoint_url, credentials, season=season)
+
     try:
         data = get_sportsradar_data(full_url, api_key)
-        # Flatten teams with rankings from the nested structure
+
+        dt = data_type.lower()
+        if dt in {"season_awards", "seasonal_awards", "awards", "season-awards"}:
+            records = flatten_season_awards(data)
+            if records:
+                return pd.DataFrame(records)
+            else:
+                print("No awards found for this season.")
+                return pd.DataFrame()
+
+        # Default: treat as rankings / nested season structure
         league = data.get("league", {})
-        season_data = league.get("season", {})
-        leagues = season_data.get("leagues", [])
+        season_data = league.get("season", {}) or data.get("season", {})
+        leagues = season_data.get("leagues", []) or data.get("leagues", [])
         records = flatten_season_rankings(leagues)
         if records:
             return pd.DataFrame(records)

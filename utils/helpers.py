@@ -117,3 +117,66 @@ def flatten_season_rankings(data, parent_info=None):
         for item in data:
             records.extend(flatten_season_rankings(item, parent_info))
     return records
+
+def flatten_season_awards(data):
+    """
+    Flatten season awards JSON into a list of records, one per recipient.
+
+    Args:
+        data (dict): JSON response for season awards (expects top-level 'league', 'season', 'awards').
+
+    Returns:
+        list[dict]: Flattened records where each record contains:
+            - league_* fields (from data['league'])
+            - season_* fields (from data['season'])
+            - award_* fields (from award object)
+            - recipient_* fields (from each recipient)
+            - recipient_team_* fields (if recipient has a 'team' object)
+    """
+    records = []
+    if not isinstance(data, dict):
+        return records
+
+    # Top-level context
+    league_ctx = data.get("league", {}) or {}
+    season_ctx = data.get("season", {}) or {}
+
+    # Normalize simple league/season fields (prefix them)
+    league_info = {f"league_{k}": v for k, v in league_ctx.items() if not isinstance(v, (list, dict))}
+    season_info = {f"season_{k}": v for k, v in season_ctx.items() if not isinstance(v, (list, dict))}
+
+    awards = data.get("awards", []) or []
+    for award_entry in awards:
+        award = award_entry.get("award", {}) or {}
+        # Base award info (exclude recipients)
+        award_info = {f"award_{k}": v for k, v in award.items() if k != "recipients" and not isinstance(v, (list, dict))}
+        recipients = award.get("recipients", []) or []
+        if not recipients:
+            # still emit a row for awards with no recipients
+            record = {}
+            record.update(league_info)
+            record.update(season_info)
+            record.update(award_info)
+            records.append(record)
+            continue
+
+        for recip in recipients:
+            record = {}
+            record.update(league_info)
+            record.update(season_info)
+            record.update(award_info)
+
+            # Recipient simple fields
+            for k, v in recip.items():
+                if k == "team" and isinstance(v, dict):
+                    # Flatten team under recipient_team_*
+                    for tk, tv in v.items():
+                        record[f"recipient_team_{tk}"] = tv
+                elif not isinstance(v, (list, dict)):
+                    record[f"recipient_{k}"] = v
+                else:
+                    # For any other nested dict/list under recipient, include as-is under a prefixed key
+                    record[f"recipient_{k}"] = v
+            records.append(record)
+
+    return records

@@ -40,7 +40,7 @@ def get_command_line_args():
         dest="data_type"
     )
     parser.add_argument(
-        "-s", "--season",
+        "-s", "--seasonal",
         type=str,
         required=False,
         default="2024",
@@ -68,7 +68,7 @@ def get_request_type(args, config):
     league_types = set(k.lower() for k in endpoints.get("League", {}).keys())
     daily_types = set(k.lower() for k in endpoints.get("Daily", {}).keys())
     transactions_types = set(k.lower() for k in endpoints.get("Transactions", {}).keys())
-    season_types = set(k.lower() for k in endpoints.get("Season", {}).keys())
+    season_types = set(k.lower() for k in endpoints.get("Seasonal", {}).keys())
 
     data_type = args.data_type.lower()
     if data_type in league_types:
@@ -78,7 +78,7 @@ def get_request_type(args, config):
     elif data_type in transactions_types:
         return "Transactions"
     elif data_type in season_types:
-        return "Season"
+        return "Seasonal"
     else:
         return None
     

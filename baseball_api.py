@@ -36,16 +36,17 @@ def main():
         print(f"{request_type} Request for {args.data_type}:")
         df = get_league_data(config, data_type)
         print(df)
-    elif request_type == 'Season':
+    elif request_type == 'Seasonal':
         data_type = args.data_type
         season = args.season
         print(f"{request_type} Request for {args.data_type}: Season {season}:")
         df = get_season_data(season, config, data_type)
         print(df)
+        print(df.info())    # Debugging line to show DataFrame info
     else:
         raise ValueError(f"Could not determine request type for data_type: {args.data_type}")
 
-    # Need to update help in argparse to reflect new data types
+    
 
 if __name__ == "__main__":
     main()

@@ -22,9 +22,10 @@
         "Transactions": {
             "transactions": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/league/{year}/{month}/{day}/transactions.json"
         },
-        "Season": {
-            "rankings": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/seasons/{season}/REG/rankings.json"
-            
+        "Seasonal": {
+            "rankings": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/seasons/{season}/REG/rankings.json",
+            "seasonal_awards" : "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/seasons/{season}/REG/awards.json",
+            "standings": "https://api.sportradar.com/mlb/{access_level}/v8/{language_code}/seasons/{season}/REG/standings.json"  
         }
     }
 }

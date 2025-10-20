@@ -57,10 +57,11 @@ def main():
     print(f"Data exported to {output_file}")
 
     # TODO
-    # 1. Add test cases for each function and data types (check for empty dataframes)
-    # 2. Add main menu for interactive use
-    # 3. Add team id and player id lookups
-    # 4. Add logging instead of print statements
+    # 1. Add test cases for each function
+    # 2. Figure out how to test API calls without hitting the real API
+    # 3. Add main menu for interactive use
+    # 4. Add team id and player id lookups
+    # 5. Add logging instead of print statements
 
 if __name__ == "__main__":
     main()

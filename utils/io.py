@@ -47,6 +47,16 @@ def get_command_line_args():
         help="Season year (e.g., 2024) for season-specific data",
         dest="season"
     )
+    parser.add_argument(
+        "-st", "--season_type", "--season-type",
+        type=lambda s: s.upper(),
+        choices=["REG", "PRE"],
+        required=False,
+        default="REG",
+        help="Season type: REG (regular) or PRE (preseason)",
+        dest="season_type"
+    )
+
     return parser.parse_args()
 
 def get_request_type(args, config):

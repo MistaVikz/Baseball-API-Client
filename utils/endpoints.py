@@ -161,14 +161,21 @@ def get_league_data(config, data_type):
         print(f"Error: {e}")
         return pd.DataFrame()
 
-def get_season_data(season, config, data_type):
+def get_season_data(season, config, data_type, season_type=None):
     """
     Fetches and returns a DataFrame of season data (rankings or season_awards) for a given season.
     Looks up the endpoint by searching all ENDPOINTS sections so it works whether the config
     section is named "Season", "Seasonal" or anything else.
-    """
-    import pandas as pd
 
+    Args:
+        season (str|int): Season year (e.g., "2024" or 2024).
+        config (dict): Configuration dictionary containing credentials and endpoints.
+        data_type (str): The type of season data to fetch (e.g., "rankings", "season_awards").
+        season_type (str, optional): Season type placeholder (e.g., "REG", "PRE"). If None,
+            will fall back to config DEFAULTS.SEASON_TYPE or "REG".
+    Returns:
+        pd.DataFrame: DataFrame containing the requested season data.
+    """
     credentials = config["CREDENTIALS"]
     api_key = credentials["API_KEY"]
     endpoints = config.get("ENDPOINTS", {})
@@ -190,14 +197,21 @@ def get_season_data(season, config, data_type):
         return pd.DataFrame()
 
     endpoint_url = section.get(endpoint_key)
-    
-    full_url = build_full_url(endpoint_url, credentials, season=season)
+
+    # determine season_type: explicit arg -> config DEFAULTS -> fallback "REG"
+    if season_type is None:
+        season_type = config.get("DEFAULTS", {}).get("SEASON_TYPE", "REG")
+    # ensure season and season_type are strings
+    season_str = str(season) if season is not None else ""
+    season_type_str = str(season_type) if season_type is not None else ""
+
+    full_url = build_full_url(endpoint_url, credentials, season=season_str, season_type=season_type_str)
 
     try:
         data = get_sportsradar_data(full_url, api_key)
 
         dt = data_type.lower()
-        if dt in {"season_awards", "seasonal_awards", "awards", "season-awards"}:
+        if dt in {"season_awards", "seasonal_awards", "season-awards", "awards"}:
             records = flatten_season_awards(data)
             if records:
                 return pd.DataFrame(records)

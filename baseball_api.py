@@ -39,7 +39,9 @@ def main():
     elif request_type == 'Seasonal':
         data_type = args.data_type
         season = args.season
-        print(f"{request_type} Request for {args.data_type}: Season {season}:")
+        season_type = args.season_type
+
+        print(f"{request_type} Request for {args.data_type}: {season} {season_type}")
         df = get_season_data(season, config, data_type)
         print(df)
         print(df.info())    # Debugging line to show DataFrame info

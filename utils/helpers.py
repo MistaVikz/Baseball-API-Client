@@ -1,26 +1,33 @@
-def build_full_url(base_url, credentials, year=None, month=None, day=None, season=None):
+def build_full_url(base_url, credentials, year=None, month=None, day=None, season=None, season_type=None, **path_vars):
     """
-    Constructs the full URL for the API request based on the base URL, credentials, and date parameters.
+    Constructs the full URL for the API request based on the base URL, credentials,
+    and arbitrary path parameters.
 
     Args:
-        base_url (str): The base URL for the API endpoint, with placeholders for access_level, language_code, year, month, day.
-        credentials (dict): Dictionary containing 'access_level' and 'language_code'.
-        year (str, optional): The year of the games (e.g., "2024").
-        month (str, optional): The month of the games (e.g., "08").
-        day (str, optional): The day of the games (e.g., "28").
+        base_url (str): The base URL for the API endpoint, with placeholders such as
+                        {access_level}, {language_code}, {year}, {month}, {day},
+                        {season}, {season_type}, etc.
+        credentials (dict): Dictionary containing 'ACCESS_LEVEL' and 'LANGUAGE_CODE'.
+        year, month, day, season, season_type (str, optional): Common path variables.
+        **path_vars: Any additional placeholders required by the endpoint.
 
     Returns:
         str: The constructed full URL.
     """
-    url = base_url.format(
-        access_level=credentials["ACCESS_LEVEL"],
-        language_code=credentials["LANGUAGE_CODE"],
-        year=year if year else "",
-        month=month if month else "",
-        day=day if day else "",
-        season = season if season else ""
-    )
-    return url
+    fmt = {
+        "access_level": credentials.get("ACCESS_LEVEL"),
+        "language_code": credentials.get("LANGUAGE_CODE"),
+        "year": year or "",
+        "month": month or "",
+        "day": day or "",
+        "season": season or "",
+        "season_type": season_type or "",
+    }
+    # Merge any other provided path variables (they override defaults if provided)
+    for k, v in path_vars.items():
+        fmt[k] = v if v is not None else fmt.get(k, "")
+
+    return base_url.format(**fmt)
 
 def flatten_nested(data, parent_info=None):
     """

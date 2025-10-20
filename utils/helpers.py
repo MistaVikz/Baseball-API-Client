@@ -94,6 +94,7 @@ def flatten_season_rankings(data, parent_info=None):
     """
     Recursively flattens all teams in a nested season rankings structure.
     Each team record includes info from its parent league/division(s) and its rank.
+    Default flattening function. 
     """
     if parent_info is None:
         parent_info = {}

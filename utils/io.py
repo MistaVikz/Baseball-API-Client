@@ -92,6 +92,41 @@ def get_request_type(args, config):
     else:
         return None
     
+def output_filename(data_type, year=None, month=None, day=None, season=None, season_type=None):
+    """
+    Generates a standardized output filename.
+
+    Behavior:
+      - If year is provided, include a date segment: YYYY, YYYY-MM or YYYY-MM-DD.
+      - If no date provided but season/season_type are, include those instead.
+      - Always start with the data_type.
+    """
+    # normalize data_type
+    dt = str(data_type).lower()
+
+    parts = [dt]
+
+    # build date segment if any date parts provided
+    date_parts = []
+    if year:
+        date_parts.append(str(year))
+        if month:
+            date_parts.append(str(month).zfill(2))
+            if day:
+                date_parts.append(str(day).zfill(2))
+    if date_parts:
+        parts.append("-".join(date_parts))
+
+    # append seasonal info if provided
+    if season:
+        parts.append(str(season))
+    if season_type:
+        parts.append(str(season_type))
+
+    # join with underscore and sanitize spaces
+    filename = "_".join(parts).replace(" ", "_")
+    return filename
+
 def validate_date(date_str):
     """
     Validates that the date string is in YYYY-MM-DD format and is a valid date.

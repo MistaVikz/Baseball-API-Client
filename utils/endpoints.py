@@ -149,7 +149,6 @@ def get_league_data(config, data_type):
             venues = data.get("venues", [])
             return pd.json_normalize(venues)
         else:
-            # Use your general flatten_nested for other types
             if "teams" in data:
                 records = flatten_nested(data["teams"])
             elif "leagues" in data:
@@ -198,10 +197,9 @@ def get_season_data(season, config, data_type, season_type=None):
 
     endpoint_url = section.get(endpoint_key)
 
-    # determine season_type: explicit arg -> config DEFAULTS -> fallback "REG"
+    # Determine Season Type
     if season_type is None:
         season_type = config.get("DEFAULTS", {}).get("SEASON_TYPE", "REG")
-    # ensure season and season_type are strings
     season_str = str(season) if season is not None else ""
     season_type_str = str(season_type) if season_type is not None else ""
 

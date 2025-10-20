@@ -1,4 +1,4 @@
-from utils.io import load_config, get_command_line_args, get_request_type, validate_date, validate_data_type, validate_season
+from utils.io import load_config, get_command_line_args, get_request_type, output_filename, validate_date, validate_data_type, validate_season, output_filename
 from utils.endpoints import get_daily_data, get_transactions_data, get_league_data, get_season_data
 
 def main():
@@ -24,31 +24,43 @@ def main():
         print(f"{request_type} Request for {args.data_type}: {year}-{month}-{day}:")
         df = get_daily_data(year, month, day, config, data_type)
         print(df)
+        output_file = f"output/{output_filename(data_type, year, month, day)}.csv"
+
     elif request_type == 'Transactions':
         data_type = args.data_type
         year, month, day = args.date.split("-")
         print(f"{request_type} Request for {args.data_type}: {year}-{month}-{day}:")
         df = get_transactions_data(year, month, day, config)
         print(df)
+        output_file = f"output/{output_filename(data_type, year, month, day)}.csv"
+
     elif request_type == 'League':
         data_type = args.data_type
-
         print(f"{request_type} Request for {args.data_type}:")
         df = get_league_data(config, data_type)
         print(df)
+        output_file = f"output/{output_filename(data_type, year, month, day)}.csv"
+
     elif request_type == 'Seasonal':
         data_type = args.data_type
         season = args.season
         season_type = args.season_type
-
         print(f"{request_type} Request for {args.data_type}: {season} {season_type}")
         df = get_season_data(season, config, data_type)
         print(df)
-        print(df.info())    # Debugging line to show DataFrame info
+        output_file = f"output/{output_filename(data_type, season=season, season_type=season_type)}.csv"
     else:
         raise ValueError(f"Could not determine request type for data_type: {args.data_type}")
 
-    
+    # Output to CSV
+    df.to_csv(output_file, index=False)
+    print(f"Data exported to {output_file}")
+
+    # TODO
+    # 1. Add test cases for each function and data types (check for empty dataframes)
+    # 2. Add main menu for interactive use
+    # 3. Add team id and player id lookups
+    # 4. Add logging instead of print statements
 
 if __name__ == "__main__":
     main()

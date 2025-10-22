@@ -1,5 +1,6 @@
-# Ignore everything in config
+# Ignore everything in config and league/cassettes
 /config/*
+/tests/cassettes/*
 
 # But do not ignore sample_config.json
 !config/sample_config.json

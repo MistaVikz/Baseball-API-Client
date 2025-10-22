@@ -57,7 +57,6 @@ def main():
     print(f"Data exported to {output_file}")
 
     # TODO
-    # 1. Add test cases for each function
     # 2. Figure out how to test API calls without hitting the real API
     # 3. Add main menu for interactive use
     # 4. Add team id and player id lookups

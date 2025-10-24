@@ -28,14 +28,12 @@ def get_command_line_args():
         "-d", "--date",
         type=str,
         required=False,
-        default="2025-09-17",
         help="Date in YYYY-MM-DD format"
     )
     parser.add_argument(
         "-dt", "--data_type", "--datatype",
         type=str,
         required=False,
-        default="Summary",
         help="Type of data to retrieve (e.g., Summary, Schedule, Transactions)",
         dest="data_type"
     )
@@ -43,7 +41,6 @@ def get_command_line_args():
         "-s", "--seasonal",
         type=str,
         required=False,
-        default="2024",
         help="Season year (e.g., 2024) for season-specific data",
         dest="season"
     )
@@ -52,7 +49,6 @@ def get_command_line_args():
         type=lambda s: s.upper(),
         choices=["REG", "PRE"],
         required=False,
-        default="REG",
         help="Season type: REG (regular) or PRE (preseason)",
         dest="season_type"
     )
@@ -91,7 +87,35 @@ def get_request_type(args, config):
         return "Seasonal"
     else:
         return None
-    
+
+def print_endpoints(config=None, config_path="config/mlb_config.json"):
+    """
+    Print categories under ENDPOINTS and their endpoints to the console.
+
+    If a config dict is provided it will be used. Otherwise the config is loaded
+    from config_path using load_config().
+    """
+    # lazy import to avoid circular import if this module is used by other helpers
+    try:
+        if config is None:
+            config = load_config(config_path)
+    except Exception as e:
+        print(f"Unable to load config from {config_path}: {e}")
+        return
+
+    endpoints = config.get("ENDPOINTS", {})
+    if not endpoints:
+        print("No ENDPOINTS found in config.")
+        return
+
+    for category, mapping in endpoints.items():
+        print(f"{category}:")
+        if isinstance(mapping, dict):
+            for name, url in mapping.items():
+                print(f"  {name}: {url}")
+        else:
+            print(f"  {mapping}")
+
 def output_filename(data_type, year=None, month=None, day=None, season=None, season_type=None):
     """
     Generates a standardized output filename.

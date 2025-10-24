@@ -154,6 +154,35 @@ def get_selection(selection, config):
             idx += 1
     return None, None
 
+def get_date_input(date_str=None, prompt="Enter date (YYYY-MM-DD): "):
+    """
+    Return (year, month, day) strings for a valid date.
+    - If date_str is provided, it will be used (accepts M/D or zero-padded).
+    - If not provided, prompts the user.
+    - Raises ValueError for invalid input.
+    """
+    if date_str is None:
+        date_str = input(prompt).strip()
+
+    if not date_str:
+        return None, None, None
+
+    # Accept non-zero-padded month/day like "2024-7-5" and normalize
+    parts = date_str.split("-")
+    if len(parts) == 3 and all(p.isdigit() for p in parts):
+        y = parts[0]
+        m = parts[1].zfill(2)
+        d = parts[2].zfill(2)
+        normalized = f"{y}-{m}-{d}"
+    else:
+        normalized = date_str
+
+    if not validate_date(normalized):
+        return None, None, None
+
+    year, month, day = normalized.split("-")
+    return year, month, day
+
 def output_filename(data_type, year=None, month=None, day=None, season=None, season_type=None):
     """
     Generates a standardized output filename.

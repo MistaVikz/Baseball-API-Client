@@ -25,12 +25,14 @@ def main():
         # Manually create the data request via interactive menu
         selection = ''
         while True:
+            # Display main menu and get selection
             display_main_menu(config)
             selection = input("Enter selection by number (Q to quit): ")
             if selection.lower() == 'q':
                 print("Exiting.")
                 return
 
+            # Validate selection
             if not selection.isdigit():
                 print("Invalid selection. Please enter a number.")
                 continue
@@ -38,10 +40,24 @@ def main():
             if request_type is None or data_type is None:
                 print("Invalid selection. Please try again.")
                 continue
+            if not validate_data_type(data_type, config):
+                print(f"Invalid data_type: {data_type}. Must be one of: {', '.join(sorted(validate_data_type.__defaults__[1]['ENDPOINTS'].keys()))}")
+                continue
+
+            # Handle Daily Requests
+            if request_type == 'Daily':
+                year, month, day = get_date_input() # Need this
+                if year is None or month is None or day is None:
+                    print("Invalid date input. Required format is YYYY-MM-DD.")
+                    continue
+                df = get_daily_data(year, month, day, config, data_type)
+                print(df)
+                output_file = f"output/{output_filename(data_type, year, month, day)}.csv"
             
-            print(f"Selected: {request_type} - {data_type}")
-            
-            validate_data_type(data_type, config)
+
+            df.to_csv(output_file, index=False)
+            print(f"Data exported to {output_file}")
+                
     else:
         # Use command line arguments to make request
         if request_type == 'Daily':

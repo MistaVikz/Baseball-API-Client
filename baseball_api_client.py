@@ -1,5 +1,5 @@
-from utils.io import load_config, get_command_line_args, get_request_type, output_filename, validate_date, validate_data_type, validate_season, output_filename, print_endpoints
-from utils.endpoints import get_daily_data, get_transactions_data, get_league_data, get_season_data
+from utils.io import *
+from utils.endpoints import *
 
 def main():
     # Parse command line arguments
@@ -8,7 +8,7 @@ def main():
     # Load/validate configuration
     config = load_config(config_path = args.config)
 
-    # Validate inputs and determine request type
+    # Validate arguments and determine request type
     request_type = None
     if(args.date is not None):
         if not validate_date(args.date):
@@ -22,8 +22,26 @@ def main():
         request_type = get_request_type(args, config)
     
     if request_type is None:
-        # Main Menu: Print available endpoints
-        print_endpoints(config)
+        # Manually create the data request via interactive menu
+        selection = ''
+        while True:
+            display_main_menu(config)
+            selection = input("Enter selection by number (Q to quit): ")
+            if selection.lower() == 'q':
+                print("Exiting.")
+                return
+
+            if not selection.isdigit():
+                print("Invalid selection. Please enter a number.")
+                continue
+            request_type, data_type = get_selection(selection, config)
+            if request_type is None or data_type is None:
+                print("Invalid selection. Please try again.")
+                continue
+            
+            print(f"Selected: {request_type} - {data_type}")
+            
+            validate_data_type(data_type, config)
     else:
         # Use command line arguments to make request
         if request_type == 'Daily':
@@ -66,7 +84,7 @@ def main():
 
     # TODO
     # 3. Add main menu for interactive use
-    # 4. Add team id and player id lookups
+    # 4. Add team id and player id lookups (both menu and command line)
     # 5. Add logging instead of print statements
 
 if __name__ == "__main__":

@@ -88,14 +88,13 @@ def get_request_type(args, config):
     else:
         return None
 
-def print_endpoints(config=None, config_path="config/mlb_config.json"):
+def display_main_menu(config=None, config_path="config/mlb_config.json"):
     """
-    Print categories under ENDPOINTS and their endpoints to the console.
+    Print numbered list of categories/endpoints from ENDPOINTS without showing URLs.
 
     If a config dict is provided it will be used. Otherwise the config is loaded
     from config_path using load_config().
     """
-    # lazy import to avoid circular import if this module is used by other helpers
     try:
         if config is None:
             config = load_config(config_path)
@@ -108,13 +107,52 @@ def print_endpoints(config=None, config_path="config/mlb_config.json"):
         print("No ENDPOINTS found in config.")
         return
 
+    print("\nAvailable Endpoints:")
+    print("----------------------------------------------")
+    idx = 1
     for category, mapping in endpoints.items():
-        print(f"{category}:")
         if isinstance(mapping, dict):
-            for name, url in mapping.items():
-                print(f"  {name}: {url}")
+            for name in mapping.keys():
+                print(f"{idx}: {category} - {name}")
+                idx += 1
         else:
-            print(f"  {mapping}")
+            # single entry under category (mapping is not a dict) — print category only
+            print(f"{idx}. {category}")
+            idx += 1
+    print("----------------------------------------------\n")
+
+def get_selection(selection, config):
+    """
+    Maps a numeric selection from the main menu to its corresponding (category, name).
+
+    Args:
+        selection (int or str): The numeric selection input by the user.
+        config (dict): The configuration data as a dictionary.
+
+    Returns:
+        tuple: (category, name) or (None, None) if invalid.
+    """
+    try:
+        sel = int(selection)
+    except (TypeError, ValueError):
+        return None, None
+
+    if sel < 1:
+        return None, None
+
+    endpoints = config.get("ENDPOINTS", {})
+    idx = 1
+    for category, mapping in endpoints.items():
+        if isinstance(mapping, dict):
+            for name in mapping.keys():
+                if idx == sel:
+                    return category, name
+                idx += 1
+        else:
+            if idx == sel:
+                return category, None
+            idx += 1
+    return None, None
 
 def output_filename(data_type, year=None, month=None, day=None, season=None, season_type=None):
     """

@@ -4,6 +4,7 @@ import os
 import json
 import sys
 from unittest.mock import patch
+from io import StringIO
 
 from utils.io import *
 
@@ -91,6 +92,79 @@ class TestGetRequestType(unittest.TestCase):
     def test_unknown_returns_none(self):
         args = self.make_args("nonexistent")
         self.assertIsNone(get_request_type(args, self.config))
+
+class TestDisplayMainMenu(unittest.TestCase):
+    def setUp(self):
+        self.sample_config = {
+            "ENDPOINTS": {
+                "League": {
+                    "injuries": "https://api.test/league/injuries.json",
+                    "teams": "https://api.test/league/teams.json"
+                },
+                "Daily": {
+                    "schedule": "https://api.test/games/{year}/{month}/{day}/schedule.json"
+                },
+                "Transactions": {
+                    "transactions": "https://api.test/league/{year}/{month}/{day}/transactions.json"
+                },
+                "Misc": "https://api.test/misc/info.json"
+            }
+        }
+
+    def test_display_main_menu_prints_numbered_entries_without_urls(self):
+        buf = StringIO()
+        old_stdout = sys.stdout
+        try:
+            sys.stdout = buf
+            display_main_menu(config=self.sample_config)
+            output = buf.getvalue()
+        finally:
+            sys.stdout = old_stdout
+
+        self.assertIn("Available Endpoints", output)
+        self.assertIn("1: League - injuries", output)
+        self.assertIn("2: League - teams", output)
+        self.assertIn("3: Daily - schedule", output)
+        self.assertIn("4: Transactions - transactions", output)
+        # single-entry category uses dot format per implementation
+        self.assertIn("5.", output)
+        self.assertIn("Misc", output)
+        # ensure URLs are not printed
+        self.assertNotIn("https://api.test/league/injuries.json", output)
+
+class TestGetSelection(unittest.TestCase):
+    def setUp(self):
+        self.sample_config = {
+            "ENDPOINTS": {
+                "League": {
+                    "injuries": "https://api.test/league/injuries.json",
+                    "teams": "https://api.test/league/teams.json"
+                },
+                "Daily": {
+                    "schedule": "https://api.test/games/{year}/{month}/{day}/schedule.json"
+                },
+                "Transactions": {
+                    "transactions": "https://api.test/league/{year}/{month}/{day}/transactions.json"
+                },
+                "Misc": "https://api.test/misc/info.json"
+            }
+        }
+
+    def test_get_selection_numeric_and_string_inputs(self):
+        self.assertEqual(get_selection(1, self.sample_config), ("League", "injuries"))
+        self.assertEqual(get_selection("2", self.sample_config), ("League", "teams"))
+        self.assertEqual(get_selection(3, self.sample_config), ("Daily", "schedule"))
+        self.assertEqual(get_selection(4, self.sample_config), ("Transactions", "transactions"))
+
+    def test_get_selection_single_entry_returns_name_none(self):
+        cat, name = get_selection(5, self.sample_config)
+        self.assertEqual(cat, "Misc")
+        self.assertIsNone(name)
+
+    def test_get_selection_invalid_inputs_return_none_none(self):
+        self.assertEqual(get_selection(0, self.sample_config), (None, None))
+        self.assertEqual(get_selection(999, self.sample_config), (None, None))
+        self.assertEqual(get_selection("not-a-number", self.sample_config), (None, None))
 
 class TestOutputFilenameValidateFuncs(unittest.TestCase):
     def test_output_filename_date_and_season(self):

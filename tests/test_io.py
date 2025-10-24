@@ -166,6 +166,32 @@ class TestGetSelection(unittest.TestCase):
         self.assertEqual(get_selection(999, self.sample_config), (None, None))
         self.assertEqual(get_selection("not-a-number", self.sample_config), (None, None))
 
+class TestGetDateInput(unittest.TestCase):
+    def test_valid_iso_date_returns_components(self):
+        y, m, d = get_date_input("2024-07-05")
+        self.assertEqual((y, m, d), ("2024", "07", "05"))
+
+    def test_non_padded_date_is_normalized(self):
+        y, m, d = get_date_input("2024-7-5")
+        self.assertEqual((y, m, d), ("2024", "07", "05"))
+
+    def test_invalid_date_returns_none_tuple(self):
+        self.assertEqual(get_date_input("2024-13-01"), (None, None, None))
+        self.assertEqual(get_date_input("not-a-date"), (None, None, None))
+
+    def test_empty_string_returns_none_tuple(self):
+        self.assertEqual(get_date_input(""), (None, None, None))
+
+    def test_input_prompt_used_when_no_arg(self):
+        with patch("builtins.input", return_value="2024-07-05"):
+            y, m, d = get_date_input(None)
+            self.assertEqual((y, m, d), ("2024", "07", "05"))
+
+    def test_input_prompt_trims_whitespace(self):
+        with patch("builtins.input", return_value=" 2024-7-5 \n"):
+            y, m, d = get_date_input(None)
+            self.assertEqual((y, m, d), ("2024", "07", "05"))
+            
 class TestOutputFilenameValidateFuncs(unittest.TestCase):
     def test_output_filename_date_and_season(self):
         fn = output_filename("Schedule", year="2024", month="7", day="5", season="2024", season_type="REG")

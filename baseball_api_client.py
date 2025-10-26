@@ -127,8 +127,5 @@ def main():
         df.to_csv(output_file, index=False)
         print(f"Data exported to {output_file}")
 
-    # TODO
-    # 5. Add logging instead of print statements
-
 if __name__ == "__main__":
     main()

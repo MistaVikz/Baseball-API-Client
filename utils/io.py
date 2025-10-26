@@ -16,6 +16,17 @@ def load_config(config_path="config/mlb_config.json"):
         return json.load(f)
     
 def get_command_line_args():
+    """
+    Parse command line arguments used by the CLI.
+
+    Returns:
+        argparse.Namespace: Parsed arguments with these attributes:
+            - config (str): Path to config JSON (default "config/mlb_config.json").
+            - date (str|None): Date string in YYYY-MM-DD format (optional).
+            - data_type (str|None): Type of data to retrieve (e.g., "schedule", "standings").
+            - season (str|None): Season year (e.g., "2024") for season-specific requests.
+            - season_type (str|None): Season type ("REG" or "PRE"), uppercased when provided.
+    """
     parser = argparse.ArgumentParser(description="Get MLB data for a specific date.")
     parser.add_argument(
         "-c", "--config",
@@ -90,10 +101,27 @@ def get_request_type(args, config):
 
 def display_main_menu(config=None, config_path="config/mlb_config.json"):
     """
-    Print numbered list of categories/endpoints from ENDPOINTS without showing URLs.
+    Print a numbered main menu of available endpoints to the console.
 
-    If a config dict is provided it will be used. Otherwise the config is loaded
-    from config_path using load_config().
+    Behavior:
+      - If `config` dict is provided it will be used; otherwise the function loads
+        configuration from `config_path` using `load_config()`.
+      - Lists each endpoint as a sequentially numbered entry and shows only the
+        category and endpoint key (e.g. "1: League - injuries"). Endpoint URLs
+        are intentionally not printed.
+      - If a category value in ENDPOINTS is not a dict (single entry), the menu
+        prints the category name for that entry.
+      - The function prints header/footer separators for readability and returns None.
+
+    Examples of printed lines:
+      Available Endpoints:
+      ----------------------------------------------
+      1: League - injuries
+      2: League - teams
+      3: Daily - schedule
+      4: Transactions - transactions
+      5. Misc
+      ----------------------------------------------
     """
     try:
         if config is None:
@@ -156,10 +184,16 @@ def get_selection(selection, config):
 
 def get_date_input(date_str=None, prompt="Enter date (YYYY-MM-DD): "):
     """
-    Return (year, month, day) strings for a valid date.
-    - If date_str is provided, it will be used (accepts M/D or zero-padded).
-    - If not provided, prompts the user.
-    - Raises ValueError for invalid input.
+    Parse and return a date as (year, month, day) strings.
+
+    Args:
+        date_str (str | None): Optional date string to parse. If None, function
+            prompts the user.
+        prompt (str): Prompt string used when asking the user for input.
+
+    Returns:
+        tuple: (year, month, day) as strings on success (e.g., ("2024","07","05")).
+               Returns (None, None, None) for empty or invalid input.
     """
     if date_str is None:
         date_str = input(prompt).strip()
@@ -187,11 +221,16 @@ def get_season_input(season_str=None, season_type=None,
                      prompt_season="Enter season (YYYY): ",
                      prompt_type="Enter season type (REG/PRE) [REG]: "):
     """
-    Return (season, season_type).
+    Parse and return a date as (year, month, day) strings.
 
-    - If season_str is provided it is validated; otherwise prompts the user.
-    - If season_type is provided it is normalized to upper-case; otherwise prompts (default REG).
-    - Returns (None, None) on invalid input.
+    Args:
+        date_str (str | None): Optional date string to parse. If None, function
+            prompts the user.
+        prompt (str): Prompt string used when asking the user for input.
+
+    Returns:
+        tuple: (year, month, day) as strings on success (e.g., ("2024","07","05")).
+               Returns (None, None, None) for empty or invalid input.
     """
     # get season
     if season_str is None:
@@ -217,12 +256,18 @@ def get_season_input(season_str=None, season_type=None,
 
 def output_filename(data_type, year=None, month=None, day=None, season=None, season_type=None):
     """
-    Generates a standardized output filename.
+    Generate a standardized filename for exported data.
 
-    Behavior:
-      - If year is provided, include a date segment: YYYY, YYYY-MM or YYYY-MM-DD.
-      - If no date provided but season/season_type are, include those instead.
-      - Always start with the data_type.
+    Args:
+        data_type (str): Primary data type name used as the filename prefix.
+        year (str|int, optional): Year component for date-based filenames.
+        month (str|int, optional): Month component (1-12). Will be zero-padded.
+        day (str|int, optional): Day component (1-31). Will be zero-padded.
+        season (str|int, optional): Season year to include when not using a date.
+        season_type (str, optional): Season type (e.g., "REG", "PRE") to append.
+
+    Returns:
+        str: A sanitized filename string (no file extension).
     """
     # normalize data_type
     dt = str(data_type).lower()

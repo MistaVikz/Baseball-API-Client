@@ -23,7 +23,7 @@ def build_full_url(base_url, credentials, year=None, month=None, day=None, seaso
         "season": season or "",
         "season_type": season_type or "",
     }
-    # Merge any other provided path variables (they override defaults if provided)
+    # Merge any other provided path variables
     for k, v in path_vars.items():
         fmt[k] = v if v is not None else fmt.get(k, "")
 
@@ -31,8 +31,25 @@ def build_full_url(base_url, credentials, year=None, month=None, day=None, seaso
 
 def flatten_nested(data, parent_info=None):
     """
-    Recursively flattens nested lists of dicts, producing a record for each leaf dict.
-    Each record includes all parent context.
+    Recursively flatten an arbitrary nested JSON-like structure into a list of records.
+
+    Behavior:
+    - Walks dicts and lists depth-first.
+    - For dict nodes, scalar (non-dict, non-list) fields become part of the current
+      context and are propagated to child records.
+    - For list nodes, each element is processed independently and may produce one or
+      more records.
+    - A record is emitted for a leaf dict (a dict without dict/list values) and will
+      include all scalar fields from its parent context.
+
+    Args:
+        data (dict | list): The JSON-like structure to flatten.
+        parent_info (dict, optional): Context accumulated from parent levels. Used
+            internally for recursion; callers typically omit this.
+
+    Returns:
+        list[dict]: A list of flat records (dicts) where each record represents one
+        leaf node with parent context merged in.
     """
     if parent_info is None:
         parent_info = {}
@@ -60,9 +77,25 @@ def flatten_nested(data, parent_info=None):
 
 def flatten_teams_hierarchy(data, parent_info=None):
     """
-    Recursively flattens all teams in a nested league/division structure.
-    Each team record includes info from its parent league/division(s).
-    Stops at the team level (does not flatten venue/colors/etc).
+    Flatten a nested league/division/team hierarchy into a flat list of team records.
+
+    Behavior:
+    - Traverses structures that contain leagues, divisions and teams.
+    - When a 'teams' list is encountered each team element yields one record.
+    - Each team record merges scalar fields from parent contexts (league/division)
+      so that the returned record contains both team attributes and relevant
+      parent metadata.
+    - Recursion continues into child dict/list values to discover additional teams.
+
+    Args:
+        data (dict | list): The hierarchy to flatten. Expected keys include 'leagues',
+            'divisions', and 'teams', but the routine is tolerant of alternate shapes.
+        parent_info (dict, optional): Context accumulated from parent levels. Used
+            internally for recursion; callers typically omit this.
+
+    Returns:
+        list[dict]: A list of team records. Each record contains team scalar fields
+        plus any parent context (e.g., league alias, division alias).
     """
     if parent_info is None:
         parent_info = {}
@@ -80,7 +113,6 @@ def flatten_teams_hierarchy(data, parent_info=None):
         # Recurse into all dict/list values except 'teams'
         for k, v in data.items():
             if k != "teams" and isinstance(v, (dict, list)):
-                # For context, add this level's info (excluding nested structures)
                 next_parent = {**parent_info}
                 if not isinstance(v, list):
                     next_parent[k] = v
@@ -92,9 +124,22 @@ def flatten_teams_hierarchy(data, parent_info=None):
 
 def flatten_season_rankings(data, parent_info=None):
     """
-    Recursively flattens all teams in a nested season rankings structure.
-    Each team record includes info from its parent league/division(s) and its rank.
-    Default flattening function. 
+    Flatten season rankings/standings structures into a flat list of team records.
+
+    Behavior:
+    - Walks nested structures that contain season -> leagues -> divisions -> teams.
+    - When a 'teams' list is encountered each team element yields one record.
+    - Team 'rank' dict (if present) is expanded into prefixed fields: rank_<key>.
+    - Parent context (e.g., league alias, division alias) is merged into each team record.
+
+    Args:
+        data (dict | list): The season rankings JSON fragment (or list of such fragments).
+        parent_info (dict, optional): Context accumulated from parent levels. Used
+            internally for recursion; callers typically omit this.
+
+    Returns:
+        list[dict]: A list of flattened team ranking records. Rank fields are flattened
+        with the 'rank_' prefix (e.g., rank_division, rank_league).
     """
     if parent_info is None:
         parent_info = {}
@@ -116,7 +161,6 @@ def flatten_season_rankings(data, parent_info=None):
         # Recurse into all dict/list values except 'teams'
         for k, v in data.items():
             if k != "teams" and isinstance(v, (dict, list)):
-                # For context, add this level's info (excluding nested structures)
                 next_parent = {**parent_info}
                 if not isinstance(v, list):
                     next_parent[k] = v

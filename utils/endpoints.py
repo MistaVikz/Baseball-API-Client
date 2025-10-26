@@ -71,7 +71,7 @@ def get_daily_data(year, month, day, config, data_type):
 
 def get_transactions_data(year, month, day, config):
     """
-    Fetches and returns a DataFrame of transactions for a given date.
+    Fetches and returns a DataFrame of transactions data for a given date.
 
     Args:
         year (str): The year of the transactions (e.g., "2024").
@@ -125,8 +125,21 @@ def get_transactions_data(year, month, day, config):
     
 def get_league_data(config, data_type):
     """
-    Fetches and returns a DataFrame of league data (e.g., injuries, depth charts, hierarchy, venues, etc.).
-    Uses custom flattening for nested structures, but for venues just normalizes the venues list.
+    Fetch league-level data and return it as a pandas DataFrame.
+
+    Specialized flattening is applied based on data_type:
+    - If data_type == "league_hierarchy" (case-insensitive) -> flatten_teams_hierarchy
+    - If data_type == "venues" -> pd.json_normalize on the "venues" list
+    - Otherwise -> flatten_nested on "teams", "leagues", or the top-level response
+
+    Args:
+        config (dict): Configuration dictionary containing "CREDENTIALS" and "ENDPOINTS".
+        data_type (str): The endpoint key under the "League" section (case-insensitive).
+
+    Returns:
+        pandas.DataFrame: DataFrame of the requested league data. Returns an empty
+        DataFrame if the endpoint is not configured, if no records are found, or
+        if an error occurs during the request/processing.
     """
     credentials = config["CREDENTIALS"]
     api_key = credentials["API_KEY"]
@@ -142,6 +155,8 @@ def get_league_data(config, data_type):
 
     try:
         data = get_sportsradar_data(full_url, api_key)
+        
+        # Use specialized flatteners for certain data types
         if data_type.lower() == "league_hierarchy":
             records = flatten_teams_hierarchy(data)
             return pd.DataFrame(records)
@@ -162,14 +177,31 @@ def get_league_data(config, data_type):
 
 def get_season_data(season, config, data_type, season_type=None):
     """
-    Fetch season data. Endpoint lookup uses an exact (case-insensitive) key match only.
-    Returns an empty DataFrame on error or when no records found.
+    Fetch season-scoped data and return it as a pandas DataFrame.
+
+    Specialized flattening is applied based on data_type:
+    - If the requested endpoint key equals "seasonal_awards" (case-insensitive),
+      the response is flattened with flatten_season_awards().
+    - Otherwise the function attempts to locate season/leagues structures in the
+      response and passes them to flatten_season_rankings().
+
+    Args:
+        season (str): Season year (e.g., "2024").
+        config (dict): Configuration dictionary containing "CREDENTIALS", "ENDPOINTS",
+            and optional "DEFAULTS".
+        data_type (str): The seasonal endpoint key to fetch (case-insensitive).
+        season_type (str, optional): Season type ("REG" or "PRE"). If omitted the
+            default from config["DEFAULTS"]["SEASON_TYPE"] is used (falling back to "REG").
+
+    Returns:
+        pandas.DataFrame: DataFrame of the requested seasonal data. Returns an empty
+        DataFrame if the endpoint is not found, if no records are produced, or if
+        an error occurs during the request/processing.
     """
     credentials = config.get("CREDENTIALS", {}) or {}
     api_key = credentials.get("API_KEY")
     endpoints = config.get("ENDPOINTS", {}) or {}
 
-    # Exact case-insensitive key match
     section = None
     endpoint_key = None
     target_key = data_type.lower()
@@ -196,7 +228,7 @@ def get_season_data(season, config, data_type, season_type=None):
     try:
         data = get_sportsradar_data(full_url, api_key)
 
-        # Use the awards flattener only when the requested key is exactly 'seasonal_awards'
+        # Use the seasonal awards flattener only when the requested key is 'seasonal_awards'
         if target_key == "seasonal_awards":
             records = flatten_season_awards(data)
             return pd.DataFrame(records) if records else pd.DataFrame()

@@ -178,25 +178,19 @@ class TestFlattenSeasonRankings(unittest.TestCase):
 class TestFlattenSeasonAwards(unittest.TestCase):
     def test_basic_award_with_recipient(self):
         data = {
-            "league": {"alias": "MLB", "name": "Major League Baseball", "id": "L1"},
-            "season": {"id": "S1", "year": 2024, "type": "REG"},
+            "league": {"alias": "MLB", "id": "L1"},
+            "season": {"year": 2024, "type": "REG"},
             "awards": [
                 {
                     "award": {
-                        "name": "NL Gold Glove",
-                        "description": "Best defender",
-                        "type": "Player",
-                        "effective_date": "2024-11-03",
-                        "awarded_time_frequency": "annual",
-                        "awarded_time_period": "2024",
+                        "name": "Gold Glove",
                         "id": "a1",
                         "recipients": [
                             {
-                                "level": "winner",
-                                "team": {"name": "Giants", "market": "San Francisco", "abbr": "SF", "id": "t2"},
-                                "name": "Patrick Bailey",
+                                "name": "Player One",
                                 "position": "C",
-                                "id": "p1"
+                                "id": "p1",
+                                "team": {"name": "Giants", "id": "t1", "abbr": "SF"}
                             }
                         ]
                     }
@@ -207,18 +201,14 @@ class TestFlattenSeasonAwards(unittest.TestCase):
         self.assertIsInstance(records, list)
         self.assertEqual(len(records), 1)
         rec = records[0]
-        # top-level context
+        self.assertEqual(rec.get("award_name"), "Gold Glove")
+        self.assertEqual(rec.get("award_id"), "a1")
+        self.assertEqual(rec.get("recipient_name"), "Player One")
+        self.assertEqual(rec.get("recipient_position"), "C")
+        self.assertEqual(rec.get("recipient_team_name"), "Giants")
+        self.assertEqual(rec.get("recipient_team_id"), "t1")
         self.assertEqual(rec.get("league_alias"), "MLB")
         self.assertEqual(rec.get("season_year"), 2024)
-        # award fields
-        self.assertEqual(rec.get("award_name"), "NL Gold Glove")
-        self.assertEqual(rec.get("award_id"), "a1")
-        # recipient fields
-        self.assertEqual(rec.get("recipient_name"), "Patrick Bailey")
-        self.assertEqual(rec.get("recipient_position"), "C")
-        # recipient team fields flattened
-        self.assertEqual(rec.get("recipient_team_name"), "Giants")
-        self.assertEqual(rec.get("recipient_team_id"), "t2")
 
     def test_award_with_no_recipients_emits_row(self):
         data = {
@@ -233,7 +223,7 @@ class TestFlattenSeasonAwards(unittest.TestCase):
         self.assertEqual(len(records), 1)
         rec = records[0]
         self.assertEqual(rec.get("award_name"), "Special Award")
-        # no recipient keys present
+        # no recipient_* keys expected
         self.assertFalse(any(k.startswith("recipient_") for k in rec.keys()))
 
     def test_multiple_awards_and_recipients(self):
@@ -267,7 +257,7 @@ class TestFlattenSeasonAwards(unittest.TestCase):
         names = {r.get("recipient_name") for r in records}
         self.assertSetEqual(names, {"Alice", "Aaron", "Bob"})
 
-    def test_non_dict_or_list_returns_empty(self):
+    def test_non_dict_returns_empty(self):
         self.assertEqual(flatten_season_awards("not-a-dict"), [])
         self.assertEqual(flatten_season_awards(123), [])
 

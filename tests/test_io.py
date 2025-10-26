@@ -191,7 +191,29 @@ class TestGetDateInput(unittest.TestCase):
         with patch("builtins.input", return_value=" 2024-7-5 \n"):
             y, m, d = get_date_input(None)
             self.assertEqual((y, m, d), ("2024", "07", "05"))
-            
+
+class TestGetSeasonInput(unittest.TestCase):
+    def test_valid_direct_and_normalized(self):
+        season, st = get_season_input("2024", "pre")
+        self.assertEqual((season, st), ("2024", "PRE"))
+
+    def test_invalid_season_returns_none(self):
+        self.assertEqual(get_season_input("24", "REG"), (None, None))
+        self.assertEqual(get_season_input("abcd", "REG"), (None, None))
+
+    def test_invalid_season_type_returns_none(self):
+        self.assertEqual(get_season_input("2024", "BAD"), (None, None))
+
+    @patch("builtins.input", side_effect=["2024", ""])
+    def test_prompted_uses_default_type(self, mock_in):
+        season, st = get_season_input(None, None)
+        self.assertEqual((season, st), ("2024", "REG"))
+
+    @patch("builtins.input", side_effect=["2024", "pre"])
+    def test_prompted_normalizes_type(self, mock_in):
+        season, st = get_season_input(None, None)
+        self.assertEqual((season, st), ("2024", "PRE"))
+                   
 class TestOutputFilenameValidateFuncs(unittest.TestCase):
     def test_output_filename_date_and_season(self):
         fn = output_filename("Schedule", year="2024", month="7", day="5", season="2024", season_type="REG")

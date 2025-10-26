@@ -222,84 +222,53 @@ class TestGetLeagueData(unittest.TestCase):
 
 class TestGetSeasonData(unittest.TestCase):
     def setUp(self):
-        self.config = {
+        self.season = "2024"
+        self.default_cfg = {
             "CREDENTIALS": {"API_KEY": "TESTKEY", "ACCESS_LEVEL": "trial", "LANGUAGE_CODE": "en"},
+            "DEFAULTS": {"SEASON_TYPE": "REG"},
             "ENDPOINTS": {
                 "Season": {
-                    "rankings": "https://api.test/seasons/{season}/{season_type}/rankings.json",
-                    "season_awards": "https://api.test/seasons/{season}/{season_type}/awards.json"
-                }
-            },
-            # DEFAULTS optionally used by get_season_data when season_type not passed
-            "DEFAULTS": {"SEASON_TYPE": "REG"}
-        }
-        self.season = "2024"
-        self.season_type = "REG"
-
-    @patch("utils.endpoints.get_sportsradar_data")
-    def test_rankings_nested_produces_dataframe(self, mock_get):
-        # nested leagues -> divisions -> teams structure
-        mock_get.return_value = {
-            "league": {
-                "season": {
-                    "leagues": [
-                        {
-                            "alias": "NL",
-                            "divisions": [
-                                {
-                                    "alias": "W",
-                                    "teams": [
-                                        {"name": "Dodgers", "market": "Los Angeles", "abbr": "LAD", "id": "t1",
-                                         "rank": {"division": 1, "league": 3}}
-                                    ]
-                                }
-                            ]
-                        }
-                    ]
+                    "seasonal_awards": "https://api.test/seasons/{season}/{season_type}/awards.json",
+                    "standings": "https://api.test/seasons/{season}/{season_type}/standings.json"
                 }
             }
         }
-        df = get_season_data(self.season, self.config, "rankings", season_type=self.season_type)
-        self.assertIsInstance(df, pd.DataFrame)
-        self.assertFalse(df.empty)
-        # expect at least team name present
-        self.assertIn("name", df.columns)
 
-    @patch("utils.endpoints.get_sportsradar_data")
-    def test_season_awards_flattens_awards(self, mock_get):
-        mock_get.return_value = {
-            "league": {"alias": "MLB"},
-            "season": {"year": 2024, "type": "REG"},
-            "awards": [
-                {
-                    "award": {
-                        "name": "NL Gold Glove",
-                        "type": "Player",
-                        "id": "a1",
-                        "recipients": [
-                            {
-                                "level": "winner",
-                                "team": {"name": "Giants", "market": "San Francisco", "abbr": "SF", "id": "t2"},
-                                "name": "Patrick Bailey",
-                                "position": "C",
-                                "id": "p1"
-                            }
-                        ]
-                    }
-                }
-            ]
-        }
-        df = get_season_data(self.season, self.config, "season_awards", season_type=self.season_type)
+    def test_seasonal_awards_uses_awards_flattener(self):
+        cfg = self.default_cfg.copy()
+        sample_records = [{"award_name": "Gold Glove", "recipient_name": "Player One"}]
+        with patch("utils.endpoints.get_sportsradar_data", return_value={"awards": []}) as mock_get:
+            with patch("utils.endpoints.flatten_season_awards", return_value=sample_records) as mock_flat:
+                df = get_season_data(self.season, cfg, "seasonal_awards", season_type="REG")
         self.assertIsInstance(df, pd.DataFrame)
         self.assertFalse(df.empty)
-        # flatten_season_awards prefixes award and recipient fields
         self.assertIn("award_name", df.columns)
-        self.assertIn("recipient_name", df.columns)
-        self.assertIn("recipient_team_name", df.columns)
+        self.assertEqual(df.iloc[0]["award_name"], "Gold Glove")
+
+    def test_standings_uses_rankings_flattener(self):
+        cfg = self.default_cfg.copy()
+        sample_rankings = [{"name": "Tigers", "wins": 90, "losses": 72}]
+        with patch("utils.endpoints.get_sportsradar_data", return_value={"season": {"leagues": []}}) as mock_get:
+            with patch("utils.endpoints.flatten_season_rankings", return_value=sample_rankings) as mock_flat:
+                df = get_season_data(self.season, cfg, "standings", season_type="REG")
+        self.assertIsInstance(df, pd.DataFrame)
+        self.assertFalse(df.empty)
+        self.assertIn("name", df.columns)
+        self.assertEqual(df.iloc[0]["name"], "Tigers")
 
     def test_missing_endpoint_returns_empty_df(self):
-        bad_config = {"CREDENTIALS": self.config["CREDENTIALS"], "ENDPOINTS": {}}
-        df = get_season_data(self.season, bad_config, "rankings", season_type=self.season_type)
+        cfg = {
+            "CREDENTIALS": {"API_KEY": "TESTKEY"},
+            "ENDPOINTS": {}
+        }
+        df = get_season_data(self.season, cfg, "standings", season_type="REG")
+        self.assertIsInstance(df, pd.DataFrame)
+        self.assertTrue(df.empty)
+
+    def test_exception_in_request_returns_empty_df(self):
+        cfg = self.default_cfg.copy()
+        with patch("utils.endpoints.get_sportsradar_data", side_effect=Exception("boom")):
+            df = get_season_data(self.season, cfg, "standings", season_type="REG")
         self.assertIsInstance(df, pd.DataFrame)
         self.assertTrue(df.empty)
 

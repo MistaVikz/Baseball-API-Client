@@ -183,6 +183,38 @@ def get_date_input(date_str=None, prompt="Enter date (YYYY-MM-DD): "):
     year, month, day = normalized.split("-")
     return year, month, day
 
+def get_season_input(season_str=None, season_type=None,
+                     prompt_season="Enter season (YYYY): ",
+                     prompt_type="Enter season type (REG/PRE) [REG]: "):
+    """
+    Return (season, season_type).
+
+    - If season_str is provided it is validated; otherwise prompts the user.
+    - If season_type is provided it is normalized to upper-case; otherwise prompts (default REG).
+    - Returns (None, None) on invalid input.
+    """
+    # get season
+    if season_str is None:
+        season_str = input(prompt_season).strip()
+
+    if not season_str:
+        return None, None
+
+    if not validate_season(season_str):
+        return None, None
+
+    # get/normalize season type
+    if season_type is None:
+        st = input(prompt_type).strip()
+        season_type = st.upper() if st else "REG"
+    else:
+        season_type = str(season_type).upper()
+
+    if season_type not in ("REG", "PRE"):
+        return None, None
+
+    return season_str, season_type
+
 def output_filename(data_type, year=None, month=None, day=None, season=None, season_type=None):
     """
     Generates a standardized output filename.

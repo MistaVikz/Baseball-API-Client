@@ -46,14 +46,43 @@ def main():
 
             # Handle Daily Requests
             if request_type == 'Daily':
-                year, month, day = get_date_input() # Need this
+                year, month, day = get_date_input()
                 if year is None or month is None or day is None:
                     print("Invalid date input. Required format is YYYY-MM-DD.")
                     continue
+                print(f"{request_type} Request for {data_type}: {year}-{month}-{day}:")
                 df = get_daily_data(year, month, day, config, data_type)
                 print(df)
                 output_file = f"output/{output_filename(data_type, year, month, day)}.csv"
             
+            # Handle Transactions Requests
+            elif request_type == 'Transactions':
+                year, month, day = get_date_input()
+                if year is None or month is None or day is None:
+                    print("Invalid date input. Required format is YYYY-MM-DD.")
+                    continue
+                print(f"{request_type} Request for {data_type}: {year}-{month}-{day}:")
+                df = get_transactions_data(year, month, day, config)
+                print(df)
+                output_file = f"output/{output_filename(data_type, year, month, day)}.csv"
+            
+            # Handle League Requests
+            elif request_type == 'League':
+                print(f"{request_type} Request for {data_type}:")
+                df = get_league_data(config, data_type)
+                print(df)
+                output_file = f"output/{output_filename(data_type)}.csv"
+            
+            # Handle Seasonal Requests SEASONAL AWARDS BUG
+            elif request_type == 'Seasonal':
+                season, season_type = get_season_input() 
+                if season is None or season_type is None:
+                    print("Invalid season input. Required format is a four-digit year like 2024.")
+                    continue
+                print(f"{request_type} Request for {data_type}: {season} {season_type}")
+                df = get_season_data(season, config, data_type)
+                print(df)
+                output_file = f"output/{output_filename(data_type, season=season, season_type=season_type)}.csv"
 
             df.to_csv(output_file, index=False)
             print(f"Data exported to {output_file}")

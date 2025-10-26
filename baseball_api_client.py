@@ -73,11 +73,11 @@ def main():
                 print(df)
                 output_file = f"output/{output_filename(data_type)}.csv"
             
-            # Handle Seasonal Requests SEASONAL AWARDS BUG
+            # Handle Seasonal Requests
             elif request_type == 'Seasonal':
                 season, season_type = get_season_input() 
                 if season is None or season_type is None:
-                    print("Invalid season input. Required format is a four-digit year like 2024.")
+                    print("Invalid season input. Required format is a four-digit year like 2024. Season type must be either 'REG' or 'PRE'.")
                     continue
                 print(f"{request_type} Request for {data_type}: {season} {season_type}")
                 df = get_season_data(season, config, data_type)
@@ -128,8 +128,6 @@ def main():
         print(f"Data exported to {output_file}")
 
     # TODO
-    # 3. Add main menu for interactive use
-    # 4. Add team id and player id lookups (both menu and command line)
     # 5. Add logging instead of print statements
 
 if __name__ == "__main__":

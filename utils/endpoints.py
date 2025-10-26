@@ -162,71 +162,54 @@ def get_league_data(config, data_type):
 
 def get_season_data(season, config, data_type, season_type=None):
     """
-    Fetches and returns a DataFrame of season data (rankings or season_awards) for a given season.
-    Looks up the endpoint by searching all ENDPOINTS sections so it works whether the config
-    section is named "Season", "Seasonal" or anything else.
-
-    Args:
-        season (str|int): Season year (e.g., "2024" or 2024).
-        config (dict): Configuration dictionary containing credentials and endpoints.
-        data_type (str): The type of season data to fetch (e.g., "rankings", "season_awards").
-        season_type (str, optional): Season type placeholder (e.g., "REG", "PRE"). If None,
-            will fall back to config DEFAULTS.SEASON_TYPE or "REG".
-    Returns:
-        pd.DataFrame: DataFrame containing the requested season data.
+    Fetch season data. Endpoint lookup uses an exact (case-insensitive) key match only.
+    Returns an empty DataFrame on error or when no records found.
     """
-    credentials = config["CREDENTIALS"]
-    api_key = credentials["API_KEY"]
-    endpoints = config.get("ENDPOINTS", {})
+    credentials = config.get("CREDENTIALS", {}) or {}
+    api_key = credentials.get("API_KEY")
+    endpoints = config.get("ENDPOINTS", {}) or {}
 
-    # Find the endpoints section that contains this data_type (case-insensitive)
+    # Exact case-insensitive key match
     section = None
     endpoint_key = None
-    for sec_name, sec_map in endpoints.items():
-        for k in sec_map.keys():
-            if k.lower() == data_type.lower():
-                section = sec_map
-                endpoint_key = k
-                break
+    target_key = data_type.lower()
+    for sec_map in endpoints.values():
+        if isinstance(sec_map, dict):
+            for k in sec_map.keys():
+                if k.lower() == target_key:
+                    section = sec_map
+                    endpoint_key = k
+                    break
         if section:
             break
 
     if section is None or endpoint_key is None:
-        print(f"{data_type} endpoint not found in config.")
         return pd.DataFrame()
 
     endpoint_url = section.get(endpoint_key)
 
-    # Determine Season Type
     if season_type is None:
         season_type = config.get("DEFAULTS", {}).get("SEASON_TYPE", "REG")
-    season_str = str(season) if season is not None else ""
-    season_type_str = str(season_type) if season_type is not None else ""
 
-    full_url = build_full_url(endpoint_url, credentials, season=season_str, season_type=season_type_str)
+    full_url = build_full_url(endpoint_url, credentials, season=str(season), season_type=str(season_type))
 
     try:
         data = get_sportsradar_data(full_url, api_key)
 
-        dt = data_type.lower()
-        if dt in {"season_awards", "seasonal_awards", "season-awards", "awards"}:
+        # Use the awards flattener only when the requested key is exactly 'seasonal_awards'
+        if target_key == "seasonal_awards":
             records = flatten_season_awards(data)
-            if records:
-                return pd.DataFrame(records)
-            else:
-                print("No awards found for this season.")
-                return pd.DataFrame()
+            return pd.DataFrame(records) if records else pd.DataFrame()
 
-        # Default: treat as rankings / nested season structure
-        league = data.get("league", {})
-        season_data = league.get("season", {}) or data.get("season", {})
-        leagues = season_data.get("leagues", []) or data.get("leagues", [])
-        records = flatten_season_rankings(leagues)
-        if records:
-            return pd.DataFrame(records)
+        # Otherwise treat as rankings/standings-style seasonal data
+        if isinstance(data, dict):
+            league = data.get("league", {}) or {}
+            season_block = league.get("season") or data.get("season") or {}
+            leagues = season_block.get("leagues") or data.get("leagues") or []
         else:
-            print("No rankings found for this season.")
-            return pd.DataFrame()
-    except Exception as e:
-        print(f"Error: {e}")
+            leagues = []
+
+        records = flatten_season_rankings(leagues)
+        return pd.DataFrame(records) if records else pd.DataFrame()
+    except Exception:
         return pd.DataFrame()
